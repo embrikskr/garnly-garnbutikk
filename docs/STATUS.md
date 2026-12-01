@@ -45,6 +45,11 @@ Færøyene, Grønland, Island, USA, Brasil). Byggeplan §15c.
   handles at be de es fi fr ie lu nl se); sjekk at EUR og SEK blir aktive presentment-valutaer
   (i dag bare DKK og NOK); test kassen med en tysk og en svensk adresse; testordre.
   Det gamle utkastmarkedet «Den europeiske union» har de samme landene og kan slettes i Shopify.
+- **KreStoffer (Alexander 01.12):** OSS settes opp av bogholderen deres. 63932-K annulleres hos dem
+  neste uke (de vil se hvordan den ser ut i bokføringen). To ønsker, bygget (pushet, kommer med
+  offer-respond ved åpning): merket `Garnly1080` (`ordreTag`) så de kan søke opp ordren på Garnlys
+  ordrenummer, og kortmerket i notatet: «Betalt med Mastercard (Shop Pay) via Garnly …»
+  (`betaltMed`, bare merke og lommebok, aldri kortnummer).
 - **Moms:** KreStoffer må ta moms i kundens land (OSS over 10 000 € i året). Avklares med dem.
   Kassesjekken i shopify-app (ikke deployet) kjenner ikke `ship_countries` ennå.
 

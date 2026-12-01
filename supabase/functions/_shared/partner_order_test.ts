@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { byggPartnerordre, delNavn, ecbKurs, fraktTittel, iButikkValuta, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
+import { betaltMed, byggPartnerordre, delNavn, ecbKurs, fraktTittel, iButikkValuta, ordreTag, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
 
 Deno.test("delNavn: siste ord er etternavn", () => {
   assertEquals(delNavn("Anne Marie Hansen"), { firstName: "Anne Marie", lastName: "Hansen" });
@@ -36,7 +36,8 @@ Deno.test("byggPartnerordre: betalt, med kunden, frakt og merke som finner den i
   assertEquals(order.lineItems, [{ variantId: "gid://shopify/ProductVariant/1", quantity: 3, priceSet: { shopMoney: { amount: "79.95", currencyCode: "DKK" } }, requiresShipping: true }]);
   assertEquals(order.shippingLines, [{ title: "Fragt (Garnly)", priceSet: { shopMoney: { amount: "49.00", currencyCode: "DKK" } } }]);
   assertEquals((order.transactions as Array<{ amountSet: unknown }>)[0].amountSet, { shopMoney: { amount: "288.85", currencyCode: "DKK" } });
-  assertEquals(order.tags, ["Garnly", partnerTag("g-1")]);
+  assertEquals(order.tags, ["Garnly", "Garnly1050", partnerTag("g-1")]);
+  assertEquals(order.note, "Garnly-ordre #1050. Betalt via Garnly, som afregner med jer.");
   assertEquals(order.sourceIdentifier, "g-1");
   assertEquals(options, { inventoryBehaviour: "DECREMENT_IGNORING_POLICY", sendReceipt: true, sendFulfillmentReceipt: false });
 });
@@ -133,4 +134,22 @@ Deno.test("byggPartnerordre: betalingen i DKK er summen av de omregnede linjene"
   // 41.48 × 3 + 92.30 + 82.13 = 298.87
   assertEquals(t.shopMoney.amount, "298.87");
   assertEquals(t.presentmentMoney.amount, "39.99");
+});
+
+Deno.test("ordreTag: Garnlys ordrenummer som merke", () => {
+  assertEquals(ordreTag("#1080"), "Garnly1080");
+  assertEquals(ordreTag("1080"), "Garnly1080");
+});
+
+Deno.test("betaltMed: kortmerke og lommebok, aldri mer", () => {
+  assertEquals(betaltMed([{ kind: "SALE", status: "SUCCESS", paymentDetails: { company: "Mastercard", wallet: "SHOPIFY_PAY" } }]), "Mastercard (Shop Pay)");
+  assertEquals(betaltMed([{ kind: "SALE", status: "SUCCESS", paymentDetails: { company: "Visa", wallet: null } }]), "Visa");
+  assertEquals(betaltMed([{ kind: "SALE", status: "FAILURE", paymentDetails: { company: "Visa" } }]), null);
+  assertEquals(betaltMed([{ kind: "SALE", status: "SUCCESS", paymentDetails: null }]), null);
+  assertEquals(betaltMed([]), null);
+});
+
+Deno.test("byggPartnerordre: notatet sier hvilket kort", () => {
+  const { order } = byggPartnerordre({ ...grunnlag, betaltMed: "Visa (Apple Pay)" });
+  assertEquals(order.note, "Garnly-ordre #1050. Betalt med Visa (Apple Pay) via Garnly, som afregner med jer.");
 });
