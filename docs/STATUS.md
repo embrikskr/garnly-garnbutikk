@@ -2,6 +2,18 @@
 
 Oppdatert: 2026-11-21
 
+## KreStoffer aktivert 01.12.2026
+
+- **offer-respond v34** deployet (frakt kreves og vekt på partnerordren, DKK-beløp 042, notat).
+  Røyktestet: GET med ugyldig lenke 409, POST uten innlogging 401, OPTIONS 204.
+- **Fraktsats for Danmark** i market-driven shipping: «Standard» 79 NOK, bare KreStoffer (Odense)
+  (`DeliveryFlatRateOptionDefinition/971374559292`).
+- **KreStoffer aktiv** (`active = true`); første ekte synk startet 10:02 UTC (792 varer med lager, aktiveres på lokasjonen i Shopify). Frakt til DK verifisert: «Standard» 79 NOK i kassen.
+- **Panelbruker** `webshop@krestoffer.dk` (eier, KreStoffer), passord gitt Embrik direkte.
+  Innlogging verifisert mot Supabase Auth; brukeren ser bare KreStoffer.
+- Gjenstår: danske vilkår (Halvor), CVR/juridisk navn, Garnlys egen sendingsmail på danske ordrer
+  (dobbel e-post), og fraktsatsen i Norge (79 kr én gang ved delt ordre).
+
 ## KreStoffer: testordre 01.12.2026
 
 - Garnly #1080 (TEST, dansk adresse = KreStoffers egen, 141 DKK) → KreStoffer **63932-K** i deres
