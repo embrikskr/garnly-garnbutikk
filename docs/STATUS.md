@@ -2,6 +2,52 @@
 
 Oppdatert: 2026-12-01
 
+## KreStoffer selger i EU: klart, men ikke åpnet (01.12.2026)
+
+Embrik: KreStoffer skal selge for Garnly i alle EU-landene i fraktlista deres (ikke Sveits,
+Færøyene, Grønland, Island, USA, Brasil). Byggeplan §15c.
+
+- **Shopify, alt som utkast (DRAFT):** ti markeder med adresse og prisliste +2 % (avrunding på):
+  Østerrike `garnly.no/en-at/`, Belgia `en-be`, Tyskland `en-de`, Spania `en-es`, Finland `en-fi`,
+  Frankrike `en-fr`, Irland `en-ie`, Luxembourg `en-lu`, Nederland `en-nl` (alle EUR) og Sverige
+  `en-se` (SEK). Engelsk språk. Kataloger «<Land> (+2 %)».
+- **Frakt per land, bare fra KreStoffers lokasjon:** KreStoffers satser (DKK, fraktliste 01.12)
+  omregnet med ECB 30.11 (EUR 7,4736 DKK, SEK 11,232/EUR), +3 %, rundet opp til x,99 € / x9 kr.
+  Vektgrensene er KreStoffers minus 100 g emballasje. Shopify godtok ikke flere vekttrinn i samme
+  fraktvalg («Vektintervallene må være sammenhengende», også med like grenser), så **hvert trinn er
+  eget fraktvalg med samme navn** («Pickup point» / «Home delivery»); kunden ser bare trinnet som
+  passer vekten. Neste trinn starter 0,1 g over forrige.
+  | Land | Valg | Laveste trinn (vanlig ordre) | Resten |
+  |---|---|---|---|
+  | Tyskland | Pickup point | 0–375 g 10,99 € | –4650 g 12,99 · –9600 16,99 · –14400 20,99 · –20000 29,99 |
+  | Østerrike | Pickup point | 0–375 g 17,99 € | –875 18,99 · –1800 26,99 · –4650 27,99 · –9400 34,99 |
+  | Belgia | Pickup point | 0–4650 g 9,99 € | –9600 13,99 |
+  | Luxembourg | Pickup point | 0–4650 g 9,99 € | –9600 13,99 |
+  | Nederland | Pickup point | 0–4470 g 12,99 € | –9600 15,99 · –19900 27,99 |
+  | Frankrike | Pickup point | 0–395 g 11,99 € | –4650 13,99 |
+  | Finland | Pickup point | 0–397 g 12,99 € | –4650 17,99 · –9600 27,99 · –14250 35,99 · –20000 42,99 |
+  | Spania | Home delivery | 0–100 g 17,99 € | –875 18,99 · –1875 24,99 · –4650 26,99 · –9600 35,99 |
+  | Irland | Home delivery | 0–875 g 19,99 € | –1900 26,99 · –4600 27,99 · –9900 38,99 |
+  | Sverige | Pickup point | 0–397 g 109 kr | –4400 119 · –9600 169 · –14250 209 · –20000 309 |
+  En vanlig Garnly-ordre veier 150 g (90 % under 350 g, 64 ordrer). Over øverste trinn: ingen frakt.
+- **Bare KreStoffers lager:** i et marked der bare KreStoffers lokasjon har frakt, viser Shopify
+  andre varer som utsolgt (sjekket for Danmark: Tilia hos Strikkefryd er «ikke tilgjengelig» på /da-dk/).
+- **Databasen (045, 046, kjørt):** `stores.ship_countries` (KreStoffer: AT BE DE ES FI FR IE LU NL
+  SE), rutingen tar med butikker som sender til landet. Kundens valuta og ECB-kurs på gruppa;
+  oppgjøret regnes i DKK som før.
+- **Koden (pushet, IKKE deployet):** utenfor Norge deles ingen ordre (order-intake, omplanlegging),
+  `senderTil` i «Gi ordren til butikk» og offer-respond, partnerordre i kundens valuta med DKK som
+  shopMoney, refusjoner omregnet. **Må deployes før EU åpnes:** order-intake, offer-respond,
+  admin-actions, timeout-sweeper, order-refunded (alle bruker offers.ts / partner_order.ts /
+  refund_sync.ts). Den gamle koden virker med den nye databasen, så Norge og Danmark går som før.
+- **Åpne EU (når KreStoffer sier ja):** deploy funksjonene over; `update stores set active = true
+  where slug = 'krestoffer'`; sett markedene til ACTIVE (`marketUpdate(id, {status: ACTIVE})`,
+  handles at be de es fi fr ie lu nl se); sjekk at EUR og SEK blir aktive presentment-valutaer
+  (i dag bare DKK og NOK); test kassen med en tysk og en svensk adresse; testordre.
+  Det gamle utkastmarkedet «Den europeiske union» har de samme landene og kan slettes i Shopify.
+- **Moms:** KreStoffer må ta moms i kundens land (OSS over 10 000 € i året). Avklares med dem.
+  Kassesjekken i shopify-app (ikke deployet) kjenner ikke `ship_countries` ennå.
+
 ## Frakt per butikk i Norge og én sendingsmail i Danmark (01.12.2026)
 
 - **Delt ordre i Norge ga bare 79 kr frakt.** Shopify har flyttet Garnly til markedsstyrt frakt,
