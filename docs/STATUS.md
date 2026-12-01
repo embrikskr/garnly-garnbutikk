@@ -17,7 +17,16 @@ Oppdatert: 2026-12-01
   (kontrolltabeller, låst) kan slettes av Embrik.
 - **Garnly sender ikke egen sendingsmail på partnerordrer** (KreStoffer): timeout-sweeper (v31)
   fullfører med `notifyCustomer: false`. Kunden får KreStoffers e-post med sporing og faktura.
-- Fraktsatsen til Danmark er **79 NOK** (vises omregnet i DKK i kassen).
+- **Frakt i Danmark, etter KreStoffers tilbakemelding (Alexander, 01.12):** to valg i markedet
+  Danmark, bare KreStoffers lokasjon, begge `isActive: false` til KreStoffer sier ja:
+  «Pakkeshop» 79 NOK (~57 DKK, `DeliveryFlatRateOptionDefinition/971374559292`) og «Levering til
+  døren» 109 NOK (~78 DKK, `971378163772`). 57 DKK dekker pakkeshop, ikke levering hjem.
+  KreStoffer velger fraktfirma selv (GLS eller PostNord), Shipmondo velger nærmeste pakkeshop.
+  KreStoffer får hele fraktbeløpet i oppgjøret. **Begge må aktiveres når vi åpner.**
+- Fraktlinja i KreStoffers ordre heter nå kundens valg, «Pakkeshop (Garnly)» / «Levering til døren
+  (Garnly)», ikke bare «Fragt (Garnly)» (`fraktTittel`, offer-respond v35).
+- Telefonnummer: Shipmondo krever det. Alle ekte Garnly-ordrer har telefon (kassen krever det);
+  testordren #1080 manglet det fordi den ble laget som utkast. `partner_order.ts` sender det videre.
 
 ## KreStoffer: klar, men IKKE åpnet (01.12.2026)
 
@@ -26,7 +35,7 @@ Oppdatert: 2026-12-01
   En dansk adresse får da ingen fraktalternativer, så ingen dansk kunde kan fullføre kjøp. Lageret som
   ble aktivert på KreStoffers lokasjon i Garnlys Shopify står igjen, men kan ikke kjøpes uten frakt.
 - **Åpne når de sier ja:** `update stores set active = true where slug = 'krestoffer'` og sett
-  fraktsatsen aktiv igjen (marketUpdate på markedet Danmark, `isActive: true`). Kjør gjerne en synk
+  begge fraktvalgene aktive igjen (marketUpdate på markedet Danmark, `isActive: true` på 971374559292 og 971378163772). Kjør gjerne en synk
   for KreStoffer etterpå (`call_edge_function('sync-store', {"store_id": …})`).
 - Testordren #1080 er slettet i Garnlys Shopify (orderDelete). Raden i `routing_orders` står som
   testordre (`is_test`) og telles aldri. 63932-K hos KreStoffer arkiverer de selv.

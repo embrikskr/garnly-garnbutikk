@@ -74,6 +74,8 @@ export interface PartnerordreGrunnlag {
   linjer: Partnerlinje[];
   /** Frakten kunden betalte, eller null når den hører til en annen gruppe av ordren. */
   frakt: number | null;
+  /** Fraktvalget kunden tok i Garnlys kasse («Pakkeshop», «Levering til døren»). Butikken velger fraktfirma ut fra det. */
+  fraktmetode?: string | null;
   test: boolean;
   /** Butikkens Shopify sender ordrebekreftelsen til kunden. Av for testordrer. */
   sendKvittering: boolean;
@@ -82,6 +84,15 @@ export interface PartnerordreGrunnlag {
 /** Merket som finner igjen ordren i butikkens Shopify, så den aldri lages to ganger. */
 export function partnerTag(groupId: string): string {
   return `garnly-${groupId}`;
+}
+
+/**
+ * Navnet på fraktlinja hos butikken. Kundens valg skal stå der, så butikken ser om pakken skal
+ * til pakkeshop eller hjem (KreStoffer etter testordre 63932-K: «Fragt (Garnly)» sa ingenting). REN logikk.
+ */
+export function fraktTittel(metode: string | null | undefined): string {
+  const m = (metode ?? "").trim();
+  return m ? `${m} (Garnly)` : "Fragt (Garnly)";
 }
 
 /** Variablene til orderCreate. REN logikk. */
@@ -117,7 +128,7 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
       requiresShipping: true,
       ...(l.grams && l.grams > 0 ? { weight: { value: l.grams, unit: "GRAMS" } } : {}),
     })),
-    shippingLines: g.frakt != null ? [{ title: "Fragt (Garnly)", priceSet: penger(g.frakt) }] : [],
+    shippingLines: g.frakt != null ? [{ title: fraktTittel(g.fraktmetode), priceSet: penger(g.frakt) }] : [],
     taxesIncluded: true,
     financialStatus: "PAID",
     transactions: [{ kind: "SALE", status: "SUCCESS", gateway: "Garnly", amountSet: penger(total), test: g.test }],
@@ -184,6 +195,7 @@ const GARNLY_PRISER = `query Priser($id: ID!) {
   order(id: $id) {
     presentmentCurrencyCode
     totalShippingPriceSet { presentmentMoney { amount } }
+    shippingLine { title }
     lineItems(first: 100) { nodes { quantity variant { id } discountedTotalSet { presentmentMoney { amount } } } }
   }
 }`;
@@ -240,7 +252,7 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
     // Prisene kunden betalte, i kundens valuta. De står på ordren hos butikken, og de er det
     // butikken gjøres opp etter (042). Hentes også når ordren alt fantes, så beløpene lagres.
     const linjer = g.line_items as LineItem[];
-    const priser = await gql<{ order: { presentmentCurrencyCode: string; totalShippingPriceSet: { presentmentMoney: { amount: string } }; lineItems: { nodes: Array<{ quantity: number; variant: { id: string } | null; discountedTotalSet: { presentmentMoney: { amount: string } } }> } } }>(GARNLY_PRISER, { id: ro.shopify_order_id });
+    const priser = await gql<{ order: { presentmentCurrencyCode: string; totalShippingPriceSet: { presentmentMoney: { amount: string } }; shippingLine: { title: string } | null; lineItems: { nodes: Array<{ quantity: number; variant: { id: string } | null; discountedTotalSet: { presentmentMoney: { amount: string } } }> } } }>(GARNLY_PRISER, { id: ro.shopify_order_id });
     if (!priser.order) throw new Error("Fant ikke ordren i Garnlys Shopify");
     const prisFor = (l: LineItem) => {
       const shopifyLinje = priser.order.lineItems.nodes.find((n) => n.variant?.id === l.variant_id);
@@ -274,6 +286,7 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
         currency: priser.order.presentmentCurrencyCode,
         linjer: partnerlinjer,
         frakt,
+        fraktmetode: priser.order.shippingLine?.title ?? null,
         test: !!ro.is_test,
         sendKvittering: (store.pos_config as { send_receipt?: boolean } | null)?.send_receipt !== false,
       });

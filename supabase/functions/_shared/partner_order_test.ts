@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { byggPartnerordre, delNavn, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
+import { byggPartnerordre, delNavn, fraktTittel, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
 
 Deno.test("delNavn: siste ord er etternavn", () => {
   assertEquals(delNavn("Anne Marie Hansen"), { firstName: "Anne Marie", lastName: "Hansen" });
@@ -68,4 +68,11 @@ Deno.test("byggPartnerordre: varen krever frakt og har vekt når Garnly kjenner 
   const linje = (order.lineItems as Array<Record<string, unknown>>)[0];
   assertEquals(linje.requiresShipping, true);
   assertEquals(linje.weight, { value: 50, unit: "GRAMS" });
+});
+
+Deno.test("fraktTittel: kundens fraktvalg står på fraktlinja hos butikken", () => {
+  assertEquals(fraktTittel("Pakkeshop"), "Pakkeshop (Garnly)");
+  assertEquals(fraktTittel("Levering til døren"), "Levering til døren (Garnly)");
+  assertEquals(fraktTittel("  "), "Fragt (Garnly)");
+  assertEquals(fraktTittel(null), "Fragt (Garnly)");
 });
