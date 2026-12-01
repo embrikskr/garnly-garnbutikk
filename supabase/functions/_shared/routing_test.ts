@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { deadlineWithinBusinessHours, lagerNokkel, planGroups, routingCountry, sammeLand } from "./routing.ts";
+import { deadlineWithinBusinessHours, helOrdre, kanDeles, lagerNokkel, planGroups, routingCountry, sammeLand, senderTil } from "./routing.ts";
 import { matchLines, normName } from "./matching.ts";
 import type { LineItem, ProductRow } from "./types.ts";
 
@@ -186,4 +186,33 @@ Deno.test("sammeLand: aldri over tollgrensen, butikk uten land er norsk", () => 
 Deno.test("lagerNokkel: landet foran lokasjonen, butikk uten land er norsk", () => {
   assertEquals(lagerNokkel("DK", "gid://shopify/Location/9"), "DK:gid://shopify/Location/9");
   assertEquals(lagerNokkel(null, "gid://shopify/Location/1"), "NO:gid://shopify/Location/1");
+});
+
+Deno.test("senderTil: eget land og ship_countries, aldri ellers", () => {
+  const krestoffer = { country: "DK", ship_countries: ["DE", "se"] };
+  assertEquals(senderTil(krestoffer, "DK"), true);
+  assertEquals(senderTil(krestoffer, "DE"), true);
+  assertEquals(senderTil(krestoffer, "SE"), true);
+  assertEquals(senderTil(krestoffer, "NO"), false);
+  assertEquals(senderTil(krestoffer, null), false); // uten adresse rutes ordren i Norge
+  assertEquals(senderTil({ country: "NO" }, "NO"), true);
+  assertEquals(senderTil({ country: "NO", ship_countries: null }, "DE"), false);
+});
+
+Deno.test("kanDeles: bare ordrer til Norge deles", () => {
+  assertEquals(kanDeles("NO"), true);
+  assertEquals(kanDeles(null), true);
+  assertEquals(kanDeles("DK"), false);
+  assertEquals(kanDeles("DE"), false);
+});
+
+Deno.test("helOrdre: én gruppe med alt, ellers eskaleres alt", () => {
+  const a = { line_item_id: "a", product_id: "p1", qty: 1 };
+  const b = { line_item_id: "b", product_id: "p2", qty: 1 };
+  const hel = { groups: [{ line_items: [a, b], candidates: ["s1"] }], uncovered: [] };
+  assertEquals(helOrdre(hel, [a, b]), hel);
+  const delt = { groups: [{ line_items: [a], candidates: ["s1"] }, { line_items: [b], candidates: ["s2"] }], uncovered: [] };
+  assertEquals(helOrdre(delt, [a, b]), { groups: [], uncovered: [a, b] });
+  const delvis = { groups: [{ line_items: [a], candidates: ["s1"] }], uncovered: [b] };
+  assertEquals(helOrdre(delvis, [a, b]), { groups: [], uncovered: [a, b] });
 });

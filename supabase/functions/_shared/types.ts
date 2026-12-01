@@ -24,6 +24,8 @@ export interface StoreRow {
   active: boolean;
   /** ISO 3166-1 alpha-2, «NO» for de norske (039). Rutingen holder seg innenfor landet. */
   country: string;
+  /** Land butikken sender til i tillegg til sitt eget (byggeplan §15c). */
+  ship_countries?: string[] | null;
   last_sync_at: string | null;
   last_sync_status: string | null;
   consecutive_sync_failures: number;

@@ -424,7 +424,8 @@ kvitteringen. Det som må henge sammen er hvem pengene tilhører.» Det betyr:
 - Avklares med regnskapsfører: moms på provisjonen (tjeneste fra Norge til dansk virksomhet) og
   valutaen (Garnly får utbetalt i NOK, butikken skal ha DKK).
 
-- **Aldri over tollgrensen:** norske kunder får varene fra norske butikker, EU-kunder fra EU-butikker.
+- **Aldri over tollgrensen:** norske kunder får varene fra norske butikker, EU-kunder fra EU-butikker
+  (se 15c: KreStoffer sender til flere EU-land fra 01.12.2026).
   Varer skal bare vises som tilgjengelige i et marked når en butikk i det markedet har dem.
   **Rutingen er bygget og deployet 18.11.2026 (039):** `stores.country` (KreStoffer `DK`, resten `NO`),
   `routing_orders.ship_country` fra leveringsadressen, og `store_coverage` / `qualified_stores` tar
@@ -461,6 +462,39 @@ kvitteringen. Det som må henge sammen er hvem pengene tilhører.» Det betyr:
   holder lokasjonene innenfor sitt land (norske sender bare til Norge, KreStoffer bare til Danmark),
   Markets i Garnlys Shopify, oppgjør i DKK med frakten til butikken, danske vilkår og
   ordrebekreftelse. Lagersynk, ruting per land og ordren i butikkens Shopify er gjort (18.11.2026).
+
+### 15c. KreStoffer selger i EU-landene i sin fraktliste (besluttet 01.12.2026)
+
+Embrik 01.12.2026: KreStoffer skal være selgeren for Garnly i resten av EU, siden de alt er i EU og
+Garnly ikke er det. Gjelder landene i KreStoffers fraktliste som er i EUs tollunion: Østerrike,
+Belgia, Tyskland, Spania, Finland, Frankrike, Irland, Luxembourg, Nederland og Sverige (i tillegg til
+Danmark). Ikke Sveits, Færøyene, Grønland, Island, USA eller Brasil (utenfor tollunionen; Embrik
+01.12.2026: «bare EU-landene»).
+
+- **Tollgrensen står:** EU er ett tollområde, så en pakke fra Odense til Tyskland krysser ingen
+  tollgrense. Regelen blir «en ordre tilbys bare butikker som sender til leveringslandet, og bare
+  innenfor samme tollområde». Hver butikk har landene den sender til i `stores.ship_countries`
+  (KreStoffer: DK + de ti). `stores.country` er fortsatt butikkens eget land.
+- **Hele ordren fra KreStoffer utenfor Norge.** Utenfor Norge deles ingen ordre: har ikke én butikk
+  alt, eskaleres hele ordren. Kunden kan bare kjøpe det KreStoffer har: i et marked der bare
+  KreStoffers lokasjon har frakt, viser Shopify varer uten lager der som utsolgt (sjekket for
+  Danmark 01.12.2026: Tilia som bare Strikkefryd har, er «ikke tilgjengelig» på /da-dk/).
+- **Markeder:** ett marked per land (frakten er ulik per land), med lokal valuta (EUR, SEK), +2 %
+  som i Danmark (valutagebyret), avrunding på, adresse `garnly.no/en-<land>/` på engelsk. Status
+  utkast til KreStoffer sier ja.
+- **Frakt:** vektbasert per land, bare KreStoffers lokasjon. Satsene er KreStoffers egne (fraktliste
+  01.12.2026, DKK), omregnet med ECB-kursen, +3 % for valutagebyr og kurssving, og rundet opp til
+  x,99 € / x9 kr. Trinnene er KreStoffers vektgrenser minus 100 g emballasje (Shopify veier bare
+  varene). En vanlig Garnly-ordre veier 150 g (90 % under 350 g, 64 ordrer), så nesten alle havner
+  i laveste trinn. Over 20 kg gis ingen frakt.
+- **Valuta i ordren og oppgjøret:** ordren i KreStoffers Shopify lages i kundens valuta
+  (presentment) med butikkens valuta (DKK) som shopMoney, omregnet med ECB-kursen fra dagen ordren
+  lages. Kursen lagres på gruppa (`fx_rate_to_settlement`), og oppgjøret regnes i DKK som før:
+  beløpene i `gross_presentment` / `shipping_presentment` er DKK, kundens valuta og beløp står ved
+  siden av. Refusjoner regnes om med samme kurs. 1 % valutagebyr til butikken som i Danmark.
+- **Moms:** KreStoffer er selger og må ta moms i kundens land (OSS i Danmark over 10 000 € i året).
+  Garnly tar ikke moms. Avklares med KreStoffer og regnskapsfører, sammen med EUs
+  rapporteringsplikt for plattformer (DAC7).
 
 ## 16. Kilder brukt i denne planen
 

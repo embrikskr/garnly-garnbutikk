@@ -186,6 +186,42 @@ export function sammeLand(storeCountry: string | null | undefined, orderCountry:
 }
 
 /**
+ * Sender butikken til leveringslandet? Eget land, eller et av landene i `stores.ship_countries`
+ * (KreStoffer i Odense sender til EU-landene i sin fraktliste, byggeplan §15c). Bare land innenfor
+ * samme tollområde står der; Garnly sender aldri over tollgrensen.
+ *
+ * REN logikk.
+ */
+export function senderTil(
+  store: { country?: string | null; ship_countries?: string[] | null },
+  orderCountry: string | null | undefined,
+): boolean {
+  const land = routingCountry(orderCountry);
+  if (routingCountry(store.country) === land) return true;
+  return (store.ship_countries ?? []).some((c) => (c ?? "").trim().toUpperCase() === land);
+}
+
+/**
+ * Kan en ordre til dette landet deles på flere butikker? Bare i Norge (byggeplan §15c): utenfor
+ * Norge må én butikk ha hele ordren, ellers eskaleres den. REN logikk.
+ */
+export function kanDeles(orderCountry: string | null | undefined): boolean {
+  return routingCountry(orderCountry) === HJEMLAND;
+}
+
+/**
+ * Planen for en ordre som ikke kan deles: én gruppe med alt, eller ingen gruppe og alt udekket.
+ * REN logikk.
+ */
+export function helOrdre<T>(
+  plan: { groups: Array<{ line_items: T[]; candidates: string[] }>; uncovered: T[] },
+  lines: T[],
+): { groups: Array<{ line_items: T[]; candidates: string[] }>; uncovered: T[] } {
+  if (plan.groups.length === 1 && plan.uncovered.length === 0) return plan;
+  return { groups: [], uncovered: lines };
+}
+
+/**
  * Nøkkelen i metafeltet garnly.stock_by_store: «NO:gid://shopify/Location/123». Kassasjekken
  * (shopify-app/extensions/parti-validering) teller bare lokasjoner i kundens land. REN logikk.
  */

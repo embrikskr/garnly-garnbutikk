@@ -16,7 +16,7 @@ import { hashToken } from "../_shared/tokens.ts";
 import { getAdapter } from "../_shared/adapters/index.ts";
 import { moveFulfillmentOrder, releaseHold } from "../_shared/shopify.ts";
 import { makeNextOffer, refreshOrderStatus } from "../_shared/offers.ts";
-import { sammeLand } from "../_shared/routing.ts";
+import { senderTil } from "../_shared/routing.ts";
 import { lagPartnerordre } from "../_shared/partner_order.ts";
 import { bookShipment } from "../_shared/shipping/index.ts";
 import type { LineItem, StoreRow } from "../_shared/types.ts";
@@ -157,7 +157,7 @@ async function applyResponse(offer: any, action: "accept" | "decline", byUser?: 
   // --- Godta ---
   // 0. Aldri over tollgrensen. Rutingen tilbyr bare butikker i ordrens land (039); dette er
   //    sikringen hvis et tilbud likevel skulle ligge hos en butikk i et annet land.
-  if (!sammeLand(store.country, order.ship_country)) {
+  if (!senderTil(store, order.ship_country)) {
     await db.from("offers").update({ status: "cancelled", responded_at: now, response_note: "feil land" }).eq("id", offer.id);
     await audit("offer", offer.id, "wrong_country", { store_id: store.id, store_country: store.country, ship_country: order.ship_country });
     await makeNextOffer(group.id);

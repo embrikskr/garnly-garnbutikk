@@ -2,7 +2,7 @@
  * Felles tilbudslogikk brukt av order-intake, offer-respond og timeout-sweeper.
  */
 import { adminClient, audit } from "./db.ts";
-import { deadlineWithinBusinessHours, planGroups, replanIsUseful, routingCountry, sammeLand, storesToReoffer } from "./routing.ts";
+import { deadlineWithinBusinessHours, kanDeles, planGroups, replanIsUseful, routingCountry, senderTil, storesToReoffer } from "./routing.ts";
 import { hashToken, newToken, offerLinks } from "./tokens.ts";
 import { notifyOps, notifyStoreOffer } from "./notify.ts";
 import { splitHeldFulfillmentOrder } from "./shopify.ts";
@@ -115,9 +115,9 @@ export async function tildelManuelt(groupId: string, storeId: string, av: string
   if (!store) return { ok: false, melding: "Fant ikke butikken" };
   if (!store.active) return { ok: false, melding: `${store.name} er ikke aktiv.` };
   // Lagersjekken kan omgås her, landet kan ikke: Garnly sender aldri over tollgrensen.
-  if (!sammeLand(store.country, group.routing_orders?.ship_country)) {
+  if (!senderTil(store, group.routing_orders?.ship_country)) {
     const land = routingCountry(group.routing_orders?.ship_country);
-    return { ok: false, melding: `${store.name} er i ${routingCountry(store.country)}, og ordren skal leveres i ${land}. Garnly sender ikke over grensen.` };
+    return { ok: false, melding: `${store.name} sender ikke til ${land}. Garnly sender aldri over tollgrensen.` };
   }
 
   // Et åpent tilbud på samme gruppe ville gitt to butikker samme ordre.
@@ -267,11 +267,11 @@ async function replanGroup(group: RoutingGroupRow & { routing_orders?: { shopify
 
   const { data: ro } = await db.from("routing_orders").select("ship_country").eq("id", group.routing_order_id).single();
   const land = routingCountry(ro?.ship_country);
+  // Utenfor Norge deles ingen ordre (byggeplan §15c).
+  if (!kanDeles(land)) return false;
   const { data: cov } = await db.rpc("store_coverage", { p_line_items: lines, p_country: land });
   const dekning = (cov ?? []).filter((c: { store_id: string }) => !utelatt.has(c.store_id));
-  const { data: order_ } = await db.from("stores").select("id").eq("active", true).eq("country", land)
-    .order("last_assigned_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: true });
-  const rekkefolge = (order_ ?? []).map((s: { id: string }) => s.id).filter((id: string) => !utelatt.has(id));
+  const rekkefolge = (await butikkerSomSenderTil(land)).filter((id: string) => !utelatt.has(id));
   const { groups: subs, uncovered } = planGroups(lines, dekning, rekkefolge);
 
   if (!replanIsUseful(subs, uncovered, lines.length)) return false;
@@ -314,4 +314,15 @@ async function replanGroup(group: RoutingGroupRow & { routing_orders?: { shopify
 
   await refreshOrderStatus(group.routing_order_id);
   return true;
+}
+
+/**
+ * Aktive butikker som sender til landet, i fordelingsrekkefølge (sist tildelt først). Eget land
+ * eller et av `ship_countries` (byggeplan §15c).
+ */
+export async function butikkerSomSenderTil(land: string): Promise<string[]> {
+  const { data } = await adminClient().from("stores").select("id").eq("active", true)
+    .or(`country.eq.${land},ship_countries.cs.{${land}}`)
+    .order("last_assigned_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: true });
+  return (data ?? []).map((s: { id: string }) => s.id);
 }

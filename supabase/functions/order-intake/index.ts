@@ -12,9 +12,9 @@
  */
 import { adminClient, audit, json } from "../_shared/db.ts";
 import { getOrder, holdFulfillmentOrder, splitHeldFulfillmentOrder, verifyShopifyHmac } from "../_shared/shopify.ts";
-import { planGroups, routingCountry } from "../_shared/routing.ts";
+import { helOrdre, kanDeles, planGroups, routingCountry } from "../_shared/routing.ts";
 import { erTestordre } from "../_shared/testorder.ts";
-import { escalateGroup, makeNextOffer, refreshOrderStatus } from "../_shared/offers.ts";
+import { butikkerSomSenderTil, escalateGroup, makeNextOffer, refreshOrderStatus } from "../_shared/offers.ts";
 import type { LineItem } from "../_shared/types.ts";
 import { byggLinje } from "../_shared/lines.ts";
 
@@ -185,10 +185,11 @@ async function rutDel(
   }
 
   const { data: cov } = await db.rpc("store_coverage", { p_line_items: lines, p_country: land });
-  const { data: order_ } = await db.from("stores").select("id").eq("active", true).eq("country", land)
-    .order("last_assigned_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: true });
+  const order_ = await butikkerSomSenderTil(land);
   // NB: timeout-nedvekting håndteres i qualified_stores ved selve tilbudet; her trengs bare grov rekkefølge
-  const { groups, uncovered } = planGroups(lines, cov ?? [], (order_ ?? []).map((s: any) => s.id));
+  const plan = planGroups(lines, cov ?? [], order_);
+  // Utenfor Norge deles ingen ordre: én butikk har alt, ellers eskaleres hele (byggeplan §15c).
+  const { groups, uncovered } = kanDeles(land) ? plan : helOrdre(plan, lines);
 
   // Shopify: splitt fulfillment order hvis flere grupper. Første gruppe beholder original FO.
   let remainingFoId = fo.id;
@@ -221,7 +222,7 @@ async function rutDel(
       gross_inc_vat: sumBelop(uncovered, "amount_inc_vat"),
       vat_amount: sumBelop(uncovered, "vat_amount"),
     }).select().single();
-    await escalateGroup({ ...row, routing_orders: { shopify_order_name: orderName } }, `Ingen butikk i ${land} har hele antallet av disse linjene`);
+    await escalateGroup({ ...row, routing_orders: { shopify_order_name: orderName } }, kanDeles(land) ? `Ingen butikk i ${land} har hele antallet av disse linjene` : `Ingen butikk som sender til ${land} har hele ordren (utenfor Norge deles ingen ordre)`);
   }
   return nr;
 }
