@@ -269,7 +269,7 @@ export async function getOrder(orderId: string): Promise<ShopifyOrder> {
         lineItem { id title quantity
           variant { id barcode sku title
             inventoryItem { id }
-            product { id isGiftCard productType tags
+            product { id isGiftCard vendor productType tags
               # Garnpakkens innhold. Ikke en Shopify-bundle; metafeltet er eneste kilde.
               metafield(namespace: "garnly", key: "garn_innhold") { value } } }
           discountedTotalSet { shopMoney { amount } }

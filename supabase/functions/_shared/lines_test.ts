@@ -45,7 +45,7 @@ Deno.test("linja får alt butikken trenger for å plukke", () => {
       title: "8581 Dyp skoggrønn",
       sku: " 7039560690720 ",
       barcode: "7039560690720",
-      product: { productType: "Garn", tags: [], metafield: null },
+      product: { vendor: " Sandnes Garn ", productType: "Garn", tags: [], metafield: null },
     }),
     "ae22f947-5c28-48b0-bb59-a1d321149b3f",
     85,
@@ -53,6 +53,7 @@ Deno.test("linja får alt butikken trenger for å plukke", () => {
   );
   assertEquals(l.title, "Merinoull");
   assertEquals(l.variant_title, "8581 Dyp skoggrønn");
+  assertEquals(l.brand, "Sandnes Garn");
   assertEquals(l.sku, "7039560690720");
   assertEquals(l.barcode, "7039560690720");
   assertEquals(l.qty, 2);

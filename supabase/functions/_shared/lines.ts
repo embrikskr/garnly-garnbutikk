@@ -32,6 +32,8 @@ export interface ShopifyLinjeNode {
       sku?: string | null;
       barcode?: string | null;
       product?: {
+        /** Leverandøren (Drops, Sandnes Garn …). Samme farge og navn finnes hos flere. */
+        vendor?: string | null;
         productType?: string | null;
         tags?: string[] | null;
         metafield?: { value?: string | null } | null;
@@ -83,6 +85,7 @@ export function byggLinje(
     qty: node.remainingQuantity,
     title: node.lineItem.title,
     variant_title: variantTittel(v?.title),
+    brand: v?.product?.vendor?.trim() || null,
     sku: v?.sku?.trim() || null,
     barcode: v?.barcode?.trim() || null,
     ...(innhold.length ? { kit_contents: innhold } : {}),

@@ -2,6 +2,15 @@
 
 Oppdatert: 2026-12-01
 
+## Garnkilden (Kurt) 01.12.2026: leverandør på varelinjene
+
+- «Er det mulig å legge til leverandør for garn i ordren? Samme farge og betegnelse kan finnes hos
+  flere leverandører.» **Gjort:** varelinja lagrer `brand` (Shopifys vendor) ved ordremottak
+  (`lines.ts`, order-intake v26), og panelet viser den først: «Sandnes Garn Merinoull – 8581 …».
+  77 grupper fra siste 120 dager fikk `brand` fra `products.brand` med SQL.
+- «Antall oppskrifter vi selger … oversikt og forenkling for oppgjør?» **Ikke bygget**, venter på
+  Embrik: hvilke oppskrifter, hvem som får hva, og om det skal inn i avregningen.
+
 ## KreStoffer selger i EU: klart, men ikke åpnet (01.12.2026)
 
 Embrik: KreStoffer skal selge for Garnly i alle EU-landene i fraktlista deres (ikke Sveits,
@@ -37,7 +46,7 @@ Færøyene, Grønland, Island, USA, Brasil). Byggeplan §15c.
   oppgjøret regnes i DKK som før.
 - **Koden (pushet, IKKE deployet):** utenfor Norge deles ingen ordre (order-intake, omplanlegging),
   `senderTil` i «Gi ordren til butikk» og offer-respond, partnerordre i kundens valuta med DKK som
-  shopMoney, refusjoner omregnet. **Må deployes før EU åpnes:** order-intake, offer-respond,
+  shopMoney, refusjoner omregnet. **Må deployes før EU åpnes:** offer-respond (order-intake er deployet 01.12, v26),
   admin-actions, timeout-sweeper, order-refunded (alle bruker offers.ts / partner_order.ts /
   refund_sync.ts). Den gamle koden virker med den nye databasen, så Norge og Danmark går som før.
 - **Åpne EU (når KreStoffer sier ja):** deploy funksjonene over; `update stores set active = true

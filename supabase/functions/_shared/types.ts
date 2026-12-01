@@ -80,6 +80,8 @@ export interface LineItem {
   // ikke har dem – se _shared/lines.ts og backfill-lines.
   /** Variantnavnet, f.eks. «8581 Dyp skoggrønn». Null for produkter uten varianter. */
   variant_title?: string | null;
+  /** Leverandøren (Shopify `vendor`): samme garnnavn og farge kan finnes hos flere (Garnkilden 01.12.2026). */
+  brand?: string | null;
   sku?: string | null;
   /** Strekkoden butikken skanner i kassa. */
   barcode?: string | null;

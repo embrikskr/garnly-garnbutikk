@@ -527,6 +527,8 @@ function tidspunkt(iso) {
  * Produktbilde ble prøvd og tatt bort igjen: butikken plukker på navn, farge og strekkode,
  * og bildet ble bare støy.
  *
+ * Leverandøren står først (Garnkilden 01.12.2026): samme garnnavn og farge finnes hos flere.
+ *
  * Feltene kan mangle på ordrer rutet før 30.09.2026. Alt er derfor betinget.
  */
 function lineItems(items) {
@@ -541,7 +543,7 @@ function lineItems(items) {
     return `<li class="linje">
       <span class="linje__qty">${Number(i.qty)}</span>
       <div class="linje__tekst">
-        <span class="linje__navn">${esc(i.title ?? "")}${i.variant_title ? ` – ${esc(i.variant_title)}` : ""}</span>
+        <span class="linje__navn">${i.brand ? `<span class="linje__merke">${esc(i.brand)}</span> ` : ""}${esc(i.title ?? "")}${i.variant_title ? ` – ${esc(i.variant_title)}` : ""}</span>
         ${koder ? `<span class="linje__koder">${koder}</span>` : ""}
         ${pakke}
       </div>

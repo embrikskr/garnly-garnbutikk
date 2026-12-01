@@ -147,6 +147,7 @@ button { font: inherit; }
 }
 .linje__tekst { display: grid; gap: 3px; min-width: 0; }
 .linje__navn { font-weight: 600; }
+.linje__merke { font-weight: 500; color: var(--ink-soft); }
 .linje__koder { font-size: 14px; color: var(--ink-soft); }
 .linje__ean {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
