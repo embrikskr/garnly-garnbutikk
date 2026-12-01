@@ -69,8 +69,15 @@ export interface PartnerordreGrunnlag {
   groupId: string;
   orderName: string;
   kunde: Kunde;
-  /** Valutaen kunden betalte i (presentment), f.eks. DKK. Partnerbutikkens egen valuta. */
+  /** Valutaen kunden betalte i (presentment), f.eks. DKK eller EUR. Prisene i `linjer` og `frakt` er i den. */
   currency: string;
+  /**
+   * Butikkens egen valuta, når kunden betalte i en annen (en tysk kunde betaler EUR, KreStoffer
+   * fører DKK). Da lages ordren med kundens beløp som presentment og butikkens som shopMoney.
+   */
+  butikkValuta?: string | null;
+  /** Butikkens valuta per én enhet av kundens (ECB). Brukes bare sammen med `butikkValuta`. */
+  kurs?: number | null;
   linjer: Partnerlinje[];
   /** Frakten kunden betalte, eller null når den hører til en annen gruppe av ordren. */
   frakt: number | null;
@@ -84,6 +91,27 @@ export interface PartnerordreGrunnlag {
 /** Merket som finner igjen ordren i butikkens Shopify, så den aldri lages to ganger. */
 export function partnerTag(groupId: string): string {
   return `garnly-${groupId}`;
+}
+
+/** Beløpet i butikkens valuta, avrundet til øre. REN logikk. */
+export function iButikkValuta(belop: number, kurs: number): number {
+  return øre(belop * kurs);
+}
+
+/**
+ * Kursen fra én valuta til en annen i ECBs dagskurser (eurofxref-daily.xml, alt mot EUR): hvor mange
+ * `til` én `fra` er. Null hvis en av valutaene mangler. REN logikk.
+ */
+export function ecbKurs(xml: string, fra: string, til: string): number | null {
+  const mot = (valuta: string): number | null => {
+    if (valuta === "EUR") return 1;
+    const m = xml.match(new RegExp(`currency=['"]${valuta}['"]\\s+rate=['"]([0-9.]+)['"]`));
+    return m ? Number(m[1]) : null;
+  };
+  const a = mot(fra.toUpperCase());
+  const b = mot(til.toUpperCase());
+  if (!a || !b) return null;
+  return Math.round((b / a) * 1e6) / 1e6;
 }
 
 /**
@@ -109,11 +137,29 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
     countryCode: land,
     phone: g.kunde.phone || null,
   };
-  const penger = (amount: number) => ({ shopMoney: { amount: øre(amount).toFixed(2), currencyCode: g.currency } });
+  const omregnes = !!g.butikkValuta && g.butikkValuta !== g.currency && !!g.kurs;
+  const penger = (amount: number) => omregnes
+    ? {
+      shopMoney: { amount: iButikkValuta(amount, g.kurs!).toFixed(2), currencyCode: g.butikkValuta! },
+      presentmentMoney: { amount: øre(amount).toFixed(2), currencyCode: g.currency },
+    }
+    : { shopMoney: { amount: øre(amount).toFixed(2), currencyCode: g.currency } };
   const varer = g.linjer.reduce((s, l) => s + l.unitPrice * l.qty, 0);
   const total = øre(varer + (g.frakt ?? 0));
+  // Betalingen må gå opp i øret i begge valutaer, ellers står ordren som delvis betalt hos butikken:
+  // summen av de omregnede linjene, ikke totalen omregnet.
+  const betalt = omregnes
+    ? {
+      shopMoney: {
+        amount: øre(g.linjer.reduce((s, l) => s + iButikkValuta(l.unitPrice, g.kurs!) * l.qty, 0) + iButikkValuta(g.frakt ?? 0, g.kurs!)).toFixed(2),
+        currencyCode: g.butikkValuta!,
+      },
+      presentmentMoney: { amount: total.toFixed(2), currencyCode: g.currency },
+    }
+    : penger(total);
   const order: Record<string, unknown> = {
-    currency: g.currency,
+    currency: omregnes ? g.butikkValuta : g.currency,
+    ...(omregnes ? { presentmentCurrency: g.currency } : {}),
     email: g.kunde.email || null,
     phone: g.kunde.phone || null,
     customer: { toUpsert: { email: g.kunde.email || null, firstName: navn.firstName, lastName: navn.lastName } },
@@ -131,7 +177,7 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
     shippingLines: g.frakt != null ? [{ title: fraktTittel(g.fraktmetode), priceSet: penger(g.frakt) }] : [],
     taxesIncluded: true,
     financialStatus: "PAID",
-    transactions: [{ kind: "SALE", status: "SUCCESS", gateway: "Garnly", amountSet: penger(total), test: g.test }],
+    transactions: [{ kind: "SALE", status: "SUCCESS", gateway: "Garnly", amountSet: betalt, test: g.test }],
     tags: ["Garnly", partnerTag(g.groupId), ...(g.test ? ["TEST"] : [])],
     note: `Garnly-ordre ${g.orderName}. Betalt via Garnly, som afregner med jer.`,
     sourceName: "garnly",
@@ -200,6 +246,18 @@ const GARNLY_PRISER = `query Priser($id: ID!) {
   }
 }`;
 
+const ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+
+/** Dagens ECB-kurs fra kundens valuta til butikkens. Feiler høyt: uten kurs lages ingen ordre. */
+export async function hentKurs(fra: string, til: string): Promise<number> {
+  if (fra === til) return 1;
+  const svar = await fetch(ECB_URL);
+  if (!svar.ok) throw new Error(`Fikk ikke valutakursen fra ECB (${svar.status})`);
+  const kurs = ecbKurs(await svar.text(), fra, til);
+  if (!kurs) throw new Error(`ECB har ingen kurs ${fra} → ${til}`);
+  return kurs;
+}
+
 /** Variant-id-en i butikkens Shopify for en Garnly-vare: strekkode først, så SKU. */
 export async function finnPartnervariant(storeId: string, ean: string | null, sku: string | null): Promise<string | null> {
   if (ean) {
@@ -254,6 +312,10 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
     const linjer = g.line_items as LineItem[];
     const priser = await gql<{ order: { presentmentCurrencyCode: string; totalShippingPriceSet: { presentmentMoney: { amount: string } }; shippingLine: { title: string } | null; lineItems: { nodes: Array<{ quantity: number; variant: { id: string } | null; discountedTotalSet: { presentmentMoney: { amount: string } } }> } } }>(GARNLY_PRISER, { id: ro.shopify_order_id });
     if (!priser.order) throw new Error("Fant ikke ordren i Garnlys Shopify");
+    // Kundens valuta og butikkens (byggeplan §15c): en tysk kunde betaler EUR, KreStoffer fører DKK.
+    const kundeValuta = priser.order.presentmentCurrencyCode;
+    const butikkValuta = (store.settlement_currency ?? "").trim().toUpperCase() || kundeValuta;
+    const kurs = await hentKurs(kundeValuta, butikkValuta);
     const prisFor = (l: LineItem) => {
       const shopifyLinje = priser.order.lineItems.nodes.find((n) => n.variant?.id === l.variant_id);
       return shopifyLinje ? enhetspris(Number(shopifyLinje.discountedTotalSet.presentmentMoney.amount), shopifyLinje.quantity) : 0;
@@ -287,6 +349,8 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
         linjer: partnerlinjer,
         frakt,
         fraktmetode: priser.order.shippingLine?.title ?? null,
+        butikkValuta,
+        kurs,
         test: !!ro.is_test,
         sendKvittering: (store.pos_config as { send_receipt?: boolean } | null)?.send_receipt !== false,
       });
@@ -305,10 +369,17 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
       partner_order_name: ordre.name,
       partner_order_created_at: nå,
       partner_order_error: null,
-      // Det butikken gjøres opp etter (042): varene og frakten kunden betalte, i kundens valuta.
-      presentment_currency: priser.order.presentmentCurrencyCode,
-      gross_presentment: varer,
-      shipping_presentment: frakt ?? 0,
+      // Det butikken gjøres opp etter (042): varene og frakten kunden betalte, i butikkens
+      // oppgjørsvaluta (046). Betalte kunden i en annen valuta, er beløpene regnet om med ECB-kursen
+      // fra i dag, og kundens beløp står ved siden av.
+      presentment_currency: butikkValuta,
+      // Summen av de omregnede linjene, som i ordren hos butikken (byggPartnerordre).
+      gross_presentment: Math.round(linjer.reduce((sum, l) => sum + iButikkValuta(prisFor(l), kurs) * l.qty, 0) * 100) / 100,
+      shipping_presentment: iButikkValuta(frakt ?? 0, kurs),
+      customer_currency: kundeValuta,
+      customer_gross: varer,
+      customer_shipping: frakt ?? 0,
+      fx_rate_to_settlement: kurs,
       // Butikkens Shopify trakk lageret i det ordren ble laget. Se filhodet.
       pos_deducted_at: nå,
       pos_deducted_by: `ordre ${ordre.name} i butikkens Shopify`,

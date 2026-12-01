@@ -26,6 +26,9 @@ export interface StoreRow {
   country: string;
   /** Land butikken sender til i tillegg til sitt eget (byggeplan §15c). */
   ship_countries?: string[] | null;
+  /** Butikken er selger (042) og gjøres opp i denne valutaen (DKK for KreStoffer). */
+  is_seller?: boolean | null;
+  settlement_currency?: string | null;
   last_sync_at: string | null;
   last_sync_status: string | null;
   consecutive_sync_failures: number;

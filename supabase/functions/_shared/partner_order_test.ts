@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { byggPartnerordre, delNavn, fraktTittel, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
+import { byggPartnerordre, delNavn, ecbKurs, fraktTittel, iButikkValuta, enhetspris, partnerTag, velgSporing } from "./partner_order.ts";
 
 Deno.test("delNavn: siste ord er etternavn", () => {
   assertEquals(delNavn("Anne Marie Hansen"), { firstName: "Anne Marie", lastName: "Hansen" });
@@ -75,4 +75,62 @@ Deno.test("fraktTittel: kundens fraktvalg står på fraktlinja hos butikken", ()
   assertEquals(fraktTittel("Levering til døren"), "Levering til døren (Garnly)");
   assertEquals(fraktTittel("  "), "Fragt (Garnly)");
   assertEquals(fraktTittel(null), "Fragt (Garnly)");
+});
+
+const ECB_XML = `<Cube time='2026-11-30'>
+  <Cube currency='DKK' rate='7.4736'/>
+  <Cube currency='SEK' rate='11.2320'/>
+  <Cube currency='NOK' rate='10.7135'/>
+</Cube>`;
+
+Deno.test("ecbKurs: EUR og krysskurs, null når valutaen mangler", () => {
+  assertEquals(ecbKurs(ECB_XML, "EUR", "DKK"), 7.4736);
+  assertEquals(ecbKurs(ECB_XML, "SEK", "DKK"), 0.665385);
+  assertEquals(ecbKurs(ECB_XML, "DKK", "DKK"), 1);
+  assertEquals(ecbKurs(ECB_XML, "EUR", "USD"), null);
+});
+
+Deno.test("byggPartnerordre: kunden betaler EUR, butikken fører DKK", () => {
+  const { order } = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "Anna Schmidt", countryCodeV2: "DE" },
+    currency: "EUR", butikkValuta: "DKK", kurs: 7.4736,
+    linjer: [{ partnerVariantId: "gid://shopify/ProductVariant/1", qty: 2, unitPrice: 5.5, title: "Tynn Silk Mohair" }],
+    frakt: 10.99, fraktmetode: "Pickup point", test: false, sendKvittering: true,
+  });
+  assertEquals(order.currency, "DKK");
+  assertEquals(order.presentmentCurrency, "EUR");
+  const linje = (order.lineItems as Array<Record<string, any>>)[0];
+  assertEquals(linje.priceSet, { shopMoney: { amount: "41.10", currencyCode: "DKK" }, presentmentMoney: { amount: "5.50", currencyCode: "EUR" } });
+  const frakt = (order.shippingLines as Array<Record<string, any>>)[0];
+  assertEquals(frakt.title, "Pickup point (Garnly)");
+  assertEquals(frakt.priceSet.shopMoney.amount, "82.13");
+  assertEquals(iButikkValuta(21.99, 7.4736), 164.34);
+});
+
+Deno.test("byggPartnerordre: samme valuta gir bare shopMoney", () => {
+  const { order } = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "Ane", countryCodeV2: "DK" },
+    currency: "DKK", butikkValuta: "DKK", kurs: 1,
+    linjer: [{ partnerVariantId: "v", qty: 1, unitPrice: 36, title: "x" }],
+    frakt: 59, test: false, sendKvittering: true,
+  });
+  assertEquals(order.currency, "DKK");
+  assertEquals(order.presentmentCurrency, undefined);
+  assertEquals((order.lineItems as Array<Record<string, any>>)[0].priceSet, { shopMoney: { amount: "36.00", currencyCode: "DKK" } });
+});
+
+Deno.test("byggPartnerordre: betalingen i DKK er summen av de omregnede linjene", () => {
+  const { order } = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "A B", countryCodeV2: "DE" },
+    currency: "EUR", butikkValuta: "DKK", kurs: 7.4736,
+    linjer: [
+      { partnerVariantId: "v1", qty: 3, unitPrice: 5.55, title: "x" },
+      { partnerVariantId: "v2", qty: 1, unitPrice: 12.35, title: "y" },
+    ],
+    frakt: 10.99, test: false, sendKvittering: true,
+  });
+  const t = (order.transactions as Array<Record<string, any>>)[0].amountSet;
+  // 41.48 × 3 + 92.30 + 82.13 = 298.87
+  assertEquals(t.shopMoney.amount, "298.87");
+  assertEquals(t.presentmentMoney.amount, "39.99");
 });

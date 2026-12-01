@@ -78,8 +78,10 @@ export async function behandleRefusjon(refundGid: string): Promise<RefusjonUtfal
   if (ro.is_test) return { refusjon: r.id, ordre: r.order.name, hoppetOver: "testordre", nye: 0, fantesFra: 0 };
 
   const { data: grupper } = await db.from("routing_groups")
-    .select("id, status, assigned_store_id, line_items")
+    .select("id, status, assigned_store_id, line_items, fx_rate_to_settlement")
     .eq("routing_order_id", ro.id);
+  // Kundens valuta → butikkens oppgjørsvaluta, med kursen fra da ordren ble laget hos butikken (046).
+  const kursFor = new Map((grupper ?? []).map((g: any) => [g.id, Number(g.fx_rate_to_settlement ?? 1) || 1]));
 
   const oppgjorsgrupper = (grupper ?? []).map((g: any): OppgjorsGruppe => ({
     id: g.id,
@@ -119,7 +121,9 @@ export async function behandleRefusjon(refundGid: string): Promise<RefusjonUtfal
         kind: "refund",
         shopify_refund_id: r.id,
         gross_inc_vat: -t.varebelopOre / 100,
-        gross_presentment: iKundensValuta.has(t.groupId) ? -(iKundensValuta.get(t.groupId)! / 100) : null,
+        gross_presentment: iKundensValuta.has(t.groupId)
+          ? -Math.round((iKundensValuta.get(t.groupId)! / 100) * (kursFor.get(t.groupId) ?? 1) * 100) / 100
+          : null,
         reason: `Refusjon ${r.order.name}`,
         occurred_at: r.processedAt,
       }, { onConflict: "shopify_refund_id,group_id", ignoreDuplicates: true })
