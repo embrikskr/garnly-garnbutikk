@@ -61,6 +61,8 @@ export interface Partnerlinje {
   qty: number;
   unitPrice: number;
   title: string;
+  /** Vekten per stk fra Garnlys produkt (products.grams). Fraktsystemet hos butikken trenger den. */
+  grams?: number | null;
 }
 
 export interface PartnerordreGrunnlag {
@@ -106,13 +108,21 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
     customer: { toUpsert: { email: g.kunde.email || null, firstName: navn.firstName, lastName: navn.lastName } },
     shippingAddress: adresse,
     billingAddress: adresse,
-    lineItems: g.linjer.map((l) => ({ variantId: l.partnerVariantId, quantity: l.qty, priceSet: penger(l.unitPrice) })),
+    // requiresShipping: uten den står varen som «Shipping not required» hos butikken, og fraktappen
+    // (Shipmondo hos KreStoffer) lager ikke etikett (testordre 63932-K, 01.12.2026).
+    lineItems: g.linjer.map((l) => ({
+      variantId: l.partnerVariantId,
+      quantity: l.qty,
+      priceSet: penger(l.unitPrice),
+      requiresShipping: true,
+      ...(l.grams && l.grams > 0 ? { weight: { value: l.grams, unit: "GRAMS" } } : {}),
+    })),
     shippingLines: g.frakt != null ? [{ title: "Fragt (Garnly)", priceSet: penger(g.frakt) }] : [],
     taxesIncluded: true,
     financialStatus: "PAID",
     transactions: [{ kind: "SALE", status: "SUCCESS", gateway: "Garnly", amountSet: penger(total), test: g.test }],
     tags: ["Garnly", partnerTag(g.groupId), ...(g.test ? ["TEST"] : [])],
-    note: `Garnly-ordre ${g.orderName}. Betalt via Garnly, som afregner med jer månedligt.`,
+    note: `Garnly-ordre ${g.orderName}. Betalt via Garnly, som afregner med jer.`,
     sourceName: "garnly",
     sourceIdentifier: g.groupId,
     test: g.test,
@@ -244,8 +254,8 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
 
     if (!ordre) {
 
-      const { data: produkter } = await db.from("products").select("id, ean, sku").in("id", linjer.map((l) => l.product_id));
-      const produkt = new Map((produkter ?? []).map((p: { id: string; ean: string | null; sku: string | null }) => [p.id, p]));
+      const { data: produkter } = await db.from("products").select("id, ean, sku, grams").in("id", linjer.map((l) => l.product_id));
+      const produkt = new Map((produkter ?? []).map((p: { id: string; ean: string | null; sku: string | null; grams: number | null }) => [p.id, p]));
 
       const partnerlinjer: Partnerlinje[] = [];
       const mangler: string[] = [];
@@ -253,7 +263,7 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
         const p = produkt.get(l.product_id);
         const variantId = await finnPartnervariant(store.id, normalizeEan(p?.ean ?? l.barcode ?? null), p?.sku ?? l.sku ?? null);
         if (!variantId) { mangler.push(l.title); continue; }
-        partnerlinjer.push({ partnerVariantId: variantId, qty: l.qty, unitPrice: prisFor(l), title: l.title });
+        partnerlinjer.push({ partnerVariantId: variantId, qty: l.qty, unitPrice: prisFor(l), title: l.title, grams: p?.grams ?? null });
       }
       if (mangler.length) throw new Error(`Fant ikke disse varene i Shopify-en deres: ${mangler.join(", ")}`);
 

@@ -2,6 +2,23 @@
 
 Oppdatert: 2026-11-21
 
+## KreStoffer: testordre 01.12.2026
+
+- Garnly #1080 (TEST, dansk adresse = KreStoffers egen, 141 DKK) → KreStoffer **63932-K** i deres
+  Shopify, laget av offer-respond (v33) via engangslenke. KreStoffer var ikke aktivert: tilbudet ble
+  laget for hånd, `shopify_location_id` satt (står fortsatt), og 1 stk Alpakka følgetråd 1002
+  aktivert på lokasjonen deres i Garnlys Shopify (fjernes etter testen).
+- KreStoffer (Alexander): plukkseddelen kom riktig ut på printeren med notat og «Fragt (Garnly)».
+- **Funnet og rettet i koden (ikke deployet):** varelinjene sto som «Shipping not required» og 0 kg,
+  så Shipmondo lager ikke etikett. `partner_order.ts` sender nå `requiresShipping: true` og vekten fra
+  `products.grams`. Notatet sa «afregner med jer månedligt»; nå «som afregner med jer».
+  **offer-respond må deployes** med dette og DKK-beløpene (042) før KreStoffer aktiveres.
+- **Frakt i ny Shopify-modell (market-driven shipping):** markedet Norway har én fraktsats «Standard»
+  for alle tre lokasjoner, og Shopify tar da bare høyeste sats én gang (#1079: 79 + 0, delt
+  Strikkefryd/Garnkilden). Lokasjonsgruppene i fraktprofilen brukes ikke lenger. **Markedet Danmark
+  har ingen fraktsats** – en dansk kunde får ingen fraktalternativer i kassen. Må på plass før
+  aktivering.
+
 ## Utbetalinger som ikke er markert i systemet (24.11.2026)
 
 - **To perioder i måneden står** (Embrik 24.11.2026, etter et øyeblikks tvil om månedlig).

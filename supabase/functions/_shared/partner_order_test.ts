@@ -33,7 +33,7 @@ Deno.test("byggPartnerordre: betalt, med kunden, frakt og merke som finner den i
   assertEquals((order.shippingAddress as Record<string, unknown>).countryCode, "DK");
   assertEquals((order.shippingAddress as Record<string, unknown>).address2, null);
   assertEquals((order.shippingAddress as Record<string, unknown>).firstName, "Mette");
-  assertEquals(order.lineItems, [{ variantId: "gid://shopify/ProductVariant/1", quantity: 3, priceSet: { shopMoney: { amount: "79.95", currencyCode: "DKK" } } }]);
+  assertEquals(order.lineItems, [{ variantId: "gid://shopify/ProductVariant/1", quantity: 3, priceSet: { shopMoney: { amount: "79.95", currencyCode: "DKK" } }, requiresShipping: true }]);
   assertEquals(order.shippingLines, [{ title: "Fragt (Garnly)", priceSet: { shopMoney: { amount: "49.00", currencyCode: "DKK" } } }]);
   assertEquals((order.transactions as Array<{ amountSet: unknown }>)[0].amountSet, { shopMoney: { amount: "288.85", currencyCode: "DKK" } });
   assertEquals(order.tags, ["Garnly", partnerTag("g-1")]);
@@ -61,4 +61,11 @@ Deno.test("velgSporing: første gyldige sending, helst med sporingsnummer", () =
     { createdAt: "2026-11-20T10:00:00Z", number: "00370123", url: "https://spor", company: "PostNord DK" },
   );
   assertEquals(velgSporing([{ createdAt: "2026-11-20T09:00:00Z", status: "SUCCESS", trackingInfo: [] }]), { createdAt: "2026-11-20T09:00:00Z", number: null, url: null, company: null });
+});
+
+Deno.test("byggPartnerordre: varen krever frakt og har vekt når Garnly kjenner den", () => {
+  const { order } = byggPartnerordre({ ...grunnlag, linjer: [{ ...grunnlag.linjer[0], grams: 50 }] });
+  const linje = (order.lineItems as Array<Record<string, unknown>>)[0];
+  assertEquals(linje.requiresShipping, true);
+  assertEquals(linje.weight, { value: 50, unit: "GRAMS" });
 });
