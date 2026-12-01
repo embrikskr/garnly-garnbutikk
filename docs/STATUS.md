@@ -9,6 +9,11 @@ Oppdatert: 2026-11-21
   laget for hånd, `shopify_location_id` satt (står fortsatt), og 1 stk Alpakka følgetråd 1002
   aktivert på lokasjonen deres i Garnlys Shopify (fjernes etter testen).
 - KreStoffer (Alexander): plukkseddelen kom riktig ut på printeren med notat og «Fragt (Garnly)».
+- KreStoffer sendte med Shipmondo/GLS (057417396394); kunden fikk «Din ordre er på vej» med
+  faktura-PDF fra KreStoffers Shopify. timeout-sweeper hentet sporingen 09:48 og fullførte #1080 i
+  Garnlys Shopify med GLS-sporing. **Hele flyten virker.** Testvaren er fjernet fra KreStoffers
+  lokasjon igjen (ingen lager der). Garnlys fullføring varsler også kunden, så en dansk kunde får to
+  sendingsmailer (KreStoffers og Garnlys) – avgjøres før aktivering.
 - **Funnet og rettet i koden (ikke deployet):** varelinjene sto som «Shipping not required» og 0 kg,
   så Shipmondo lager ikke etikett. `partner_order.ts` sender nå `requiresShipping: true` og vekten fra
   `products.grams`. Notatet sa «afregner med jer månedligt»; nå «som afregner med jer».
