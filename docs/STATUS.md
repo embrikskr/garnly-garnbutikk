@@ -2,6 +2,18 @@
 
 Oppdatert: 2026-11-21
 
+## KreStoffer: klar, men IKKE åpnet (01.12.2026)
+
+- Embrik: ikke live før KreStoffer har sagt ja. Satt tilbake samme dag: `stores.active = false` og
+  fraktsatsen for Danmark deaktivert (`isActive: false` på `DeliveryFlatRateOptionDefinition/971374559292`).
+  En dansk adresse får da ingen fraktalternativer, så ingen dansk kunde kan fullføre kjøp. Lageret som
+  ble aktivert på KreStoffers lokasjon i Garnlys Shopify står igjen, men kan ikke kjøpes uten frakt.
+- **Åpne når de sier ja:** `update stores set active = true where slug = 'krestoffer'` og sett
+  fraktsatsen aktiv igjen (marketUpdate på markedet Danmark, `isActive: true`). Kjør gjerne en synk
+  for KreStoffer etterpå (`call_edge_function('sync-store', {"store_id": …})`).
+- Testordren #1080 er slettet i Garnlys Shopify (orderDelete). Raden i `routing_orders` står som
+  testordre (`is_test`) og telles aldri. 63932-K hos KreStoffer arkiverer de selv.
+
 ## KreStoffer aktivert 01.12.2026
 
 - **offer-respond v34** deployet (frakt kreves og vekt på partnerordren, DKK-beløp 042, notat).
