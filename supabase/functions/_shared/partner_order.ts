@@ -351,7 +351,9 @@ export async function hentPartnerSporing(groupId: string): Promise<"sendt" | "ve
   const fo = await getFulfillmentOrder(foId);
   if (fo && fo.status !== "CLOSED" && fo.remaining > 0) {
     await releaseHold(foId);
-    await createFulfillment(foId, s.number ? { number: s.number, url: s.url ?? undefined, company: s.company ?? undefined } : undefined, true);
+    // Kunden får ikke Garnlys sendingsmail: butikken er selger og har alt sendt sin egen, med
+    // sporing og faktura (Embrik 01.12.2026, etter testordre 63932-K – ellers to e-poster).
+    await createFulfillment(foId, s.number ? { number: s.number, url: s.url ?? undefined, company: s.company ?? undefined } : undefined, false);
   }
 
   await db.from("routing_groups").update({

@@ -1,6 +1,23 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-11-21
+Oppdatert: 2026-12-01
+
+## Frakt per butikk i Norge og én sendingsmail i Danmark (01.12.2026)
+
+- **Delt ordre i Norge ga bare 79 kr frakt.** Shopify har flyttet Garnly til markedsstyrt frakt,
+  og satser i samme fraktalternativ slås sammen (79 + 0). Nå har hver butikk sitt eget alternativ i
+  markedet Norge, og Shopify summerer dem: Studio Ull (`DeliveryValueBasedOptionDefinition/952347033660`,
+  bare Oslo-lokasjonen), Strikkefryd (`DeliveryFlatRateOptionDefinition/971376721980`) og Garnkilden
+  (`971376754748`), 79 NOK hver. Prøvd i kassen (ingen kjøp): delt ordre 158 kr, én butikk 79 kr.
+  **Ny butikk i Norge = nytt fraktalternativ med bare dens lokasjon**, ellers betaler kunden ikke
+  for den delen.
+- **Fraktinntekten deles likt på butikkene i ordren** (044, `settlement_ledger`): før fikk hver
+  gruppe hele fraktbeløpet. Øret som blir til overs går til gruppe 1. Bare delte ordrer endret seg
+  (#1057, #1058, #1079), ingen av dem i en avregnet periode. `_oppgjor_for_042` og `_oppgjor_for_044`
+  (kontrolltabeller, låst) kan slettes av Embrik.
+- **Garnly sender ikke egen sendingsmail på partnerordrer** (KreStoffer): timeout-sweeper (v31)
+  fullfører med `notifyCustomer: false`. Kunden får KreStoffers e-post med sporing og faktura.
+- Fraktsatsen til Danmark er **79 NOK** (vises omregnet i DKK i kassen).
 
 ## KreStoffer: klar, men IKKE åpnet (01.12.2026)
 
@@ -37,7 +54,7 @@ Oppdatert: 2026-11-21
   faktura-PDF fra KreStoffers Shopify. timeout-sweeper hentet sporingen 09:48 og fullførte #1080 i
   Garnlys Shopify med GLS-sporing. **Hele flyten virker.** Testvaren er fjernet fra KreStoffers
   lokasjon igjen (ingen lager der). Garnlys fullføring varsler også kunden, så en dansk kunde får to
-  sendingsmailer (KreStoffers og Garnlys) – avgjøres før aktivering.
+  sendingsmailer (KreStoffers og Garnlys) – løst: Garnly varsler ikke lenger (se over).
 - **Funnet og rettet i koden (ikke deployet):** varelinjene sto som «Shipping not required» og 0 kg,
   så Shipmondo lager ikke etikett. `partner_order.ts` sender nå `requiresShipping: true` og vekten fra
   `products.grams`. Notatet sa «afregner med jer månedligt»; nå «som afregner med jer».
