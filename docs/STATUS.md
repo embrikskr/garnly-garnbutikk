@@ -19,8 +19,8 @@ Oppdatert: 2026-12-01
   fullfører med `notifyCustomer: false`. Kunden får KreStoffers e-post med sporing og faktura.
 - **Frakt i Danmark, etter KreStoffers tilbakemelding (Alexander, 01.12):** to valg i markedet
   Danmark, bare KreStoffers lokasjon, begge `isActive: false` til KreStoffer sier ja:
-  «Pakkeshop» 79 NOK (~57 DKK, `DeliveryFlatRateOptionDefinition/971374559292`) og «Levering til
-  døren» 109 NOK (~78 DKK, `971378163772`). 57 DKK dekker pakkeshop, ikke levering hjem.
+  «Pakkeshop» **59 DKK** (`DeliveryFlatRateOptionDefinition/971374559292`) og «Levering til
+  døren» **79 DKK** (`971378163772`). Satt i DKK (Embrik), så kunden ser runde tall, ikke omregnede NOK. 57 DKK dekker pakkeshop, ikke levering hjem.
   KreStoffer velger fraktfirma selv (GLS eller PostNord), Shipmondo velger nærmeste pakkeshop.
   KreStoffer får hele fraktbeløpet i oppgjøret. **Begge må aktiveres når vi åpner.**
 - Fraktlinja i KreStoffers ordre heter nå kundens valg, «Pakkeshop (Garnly)» / «Levering til døren
