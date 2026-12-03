@@ -2,6 +2,26 @@
 
 Oppdatert: 2026-12-01
 
+## Nye garn i Garnly-butikken (03.12.2026)
+
+- **Pelliccia (Lana Grossa)** lagt inn for Milottés Gia Mittens / Gia Scarf (Halvor): handle
+  `lana-grossa-pelliccia`, `Product/15513890291772`, 16 farger med Lana Grossas EAN og tyske navn som
+  de andre Lana Grossa-garnene («003 Nougat»), 129 kr per nøste (Embrik), 50 g / 90 m, pinne 4,5–5,
+  15 m = 10 cm, 48 % merino / 38 % babyalpakka / 14 % polyamid, vask etter Lana Grossas symboler.
+  Farge 003 = `ProductVariant/68193212760124`. Ingen bilder ennå. Garnkilden har 13 av fargene
+  (003: 100 nøster) og Mitu SFN14 (hovedgarnet), så Gia-kitet sendes fra én butikk.
+- **21 garn publisert som lå som utkast** (Embrik: «publiser alle»), alle med bilder, pris og tekst,
+  og alle på lager hos Garnkilden: Isager Alpaca 1/2/3, Bomulin, Highland Wool, Jensen, Merilin,
+  Palet, Soft, Soft Fine, Spinni, Trio 1/2, Tvinni, Tweed; Lana Grossa Basta, Cool Wool, Cool Wool
+  Vintage, Cosmo, Glamour, Setasuri. Ca. 4 600 nøster som før sto som «umatchet».
+- **Fortsatt ikke hos Garnly**, men på lager hos Garnkilden (kandidater, avgjøres av Embrik/Halvor):
+  Rauma Mild Mohair (576 nøster), Lana Grossa Brigitte No. 2 (547), Meilenweit Cashmere, Brillino,
+  Frizzante, Popcorn, Filo di Gio, Filo Lurex; Isager Boucle.
+- **Finnes hos Garnly, men kobles ikke** (fargen mangler strekkode i Shopify, eller butikken har en
+  annen): Sandnes Atlas (16 farger, 5 med EAN), Sunday, Double Sunday, Peer Gynt, Tynn Peer Gynt,
+  Alpakka Ull, Fritidsgarn hos Strikkefryd; Isager Silk Mohair (28 av 42 med EAN). Rettes med
+  strekkoder i Shopify eller alias (`product_aliases`).
+
 ## Garnkilden (Kurt) 01.12.2026: leverandør på varelinjene
 
 - «Er det mulig å legge til leverandør for garn i ordren? Samme farge og betegnelse kan finnes hos
