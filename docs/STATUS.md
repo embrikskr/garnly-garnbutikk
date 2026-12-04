@@ -2,6 +2,16 @@
 
 Oppdatert: 2026-12-01
 
+## Fanen «Oppskrifter» for Garnkilden (04.12.2026)
+
+Garnkilden har lov til å selge Milottés oppskrifter i butikken og skal føre hvor mange de selger (Kurt, Embrik). Fanen «Oppskrifter» i panelet viser oppskriftene med **+1** og **−**, hvor mange som er solgt i måneden, måneden før og hittil i året, og når det sist ble trykket. Man kan bla tilbake i månedene; bare den inneværende måneden kan endres.
+
+- Migrasjon 047 (kjørt): `patterns`, `pattern_sales` (ett trykk per rad, slettes aldri), `stores.pattern_publishers`, RPC-ene `pattern_sales_overview` og `log_pattern_sale` (sjekker butikk, oppskrift og at − ikke gir under null).
+- 25 Milotté-oppskrifter fra milotte.no, uten TheaM-samarbeidene, Frej og Hildir. Jolie Poncho først, så Støl Sweater, resten alfabetisk.
+- Fanen vises bare for butikker med `pattern_publishers` (i dag bare Garnkilden).
+- Ny oppskrift: `insert into patterns (name, publisher) values ('…', 'Milotté');`. Ta en ut: `update patterns set active = false where …`.
+- Åpent: Milotté ser tallene ennå bare via Garnly (ingen egen innlogging eller rapport til dem).
+
 ## Nye garn i Garnly-butikken (03.12.2026)
 
 - **Pelliccia (Lana Grossa)** lagt inn for Milottés Gia Mittens / Gia Scarf (Halvor): handle

@@ -44,6 +44,10 @@ const el = {
   oppgjorButikk: $("oppgjor-butikk"), oppgjorButikkFelt: $("oppgjor-butikk-felt"),
   oppgjorForrige: $("oppgjor-forrige"), oppgjorNeste: $("oppgjor-neste"), oppgjorMaaned: $("oppgjor-maaned"),
   oppgjorSum: $("oppgjor-sum"), oppgjorStatus: $("oppgjor-status"), oppgjorLinjer: $("oppgjor-linjer"),
+  faneOppskrifter: $("fane-oppskrifter"), visningOppskrifter: $("visning-oppskrifter"),
+  oppskriftForrige: $("oppskrift-forrige"), oppskriftNeste: $("oppskrift-neste"), oppskriftMaaned: $("oppskrift-maaned"),
+  oppskriftSum: $("oppskrift-sum"), oppskriftSok: $("oppskrift-sok"), oppskriftListe: $("oppskrift-liste"),
+  oppskriftHjelp: $("oppskrift-hjelp"),
 };
 
 /** Historikk: standardvindu, og hvor mye «Vis flere» utvider med. */
@@ -148,7 +152,7 @@ async function start() {
   // Admin ser alle butikker (egen RLS-policy), men er ikke selv en butikk. Hvilke faner som
   // vises styres derfor av medlemskapet i store_users, ikke av butikklista.
   const [alle, medlem, admin] = await Promise.all([
-    sb.from("stores").select("id, name").order("name"),
+    sb.from("stores").select("id, name, pattern_publishers").order("name"),
     sb.from("store_users").select("store_id"),
     sb.from("garnly_admins").select("user_id").maybeSingle(),
   ]);
@@ -200,9 +204,11 @@ async function start() {
       refresh();
       if (!el.visningSalg.hidden) lastSalg();
       if (!el.visningOppgjor.hidden) lastOppgjor();
+      visOppskriftfane();
     };
   }
   el.storeName.textContent = stores.find((s) => s.id === storeId)?.name ?? "";
+  visOppskriftfane();
 
   subscribe();
   await refresh();
@@ -816,6 +822,7 @@ const FANER = {
   historikk: [el.faneHistorikk, el.visningHistorikk],
   salg: [el.faneSalg, el.visningSalg],
   oppgjor: [el.faneOppgjor, el.visningOppgjor],
+  oppskrifter: [el.faneOppskrifter, el.visningOppskrifter],
   garnly: [el.faneGarnly, el.visningGarnly],
 };
 
@@ -831,6 +838,7 @@ function velgFane(navn) {
   if (navn === "historikk") lastHistorikk();
   if (navn === "salg") lastSalg();
   if (navn === "oppgjor") lastOppgjor();
+  if (navn === "oppskrifter") lastOppskrifter();
   if (navn === "garnly") lastAdmin();
 }
 
@@ -838,6 +846,7 @@ el.faneAktive.addEventListener("click", () => velgFane("aktive"));
 el.faneHistorikk.addEventListener("click", () => velgFane("historikk"));
 el.faneSalg.addEventListener("click", () => velgFane("salg"));
 el.faneOppgjor.addEventListener("click", () => velgFane("oppgjor"));
+el.faneOppskrifter.addEventListener("click", () => velgFane("oppskrifter"));
 el.faneGarnly.addEventListener("click", () => velgFane("garnly"));
 
 el.sok.addEventListener("input", () => {
@@ -1528,3 +1537,125 @@ el.oppgjorNeste.addEventListener("click", () => {
   lastOppgjor();
 });
 el.oppgjorButikk.addEventListener("change", lastOppgjor);
+
+// ---------------------------------------------------------------- oppskrifter (047)
+
+/**
+ * Fanen «Oppskrifter»: butikker som selger oppskrifter fra en utgiver (Garnkilden: Milotté) fører
+ * hvor mange de selger. Panelet viser og trykker; tellingen og sjekkene står i databasen
+ * (pattern_sales_overview, log_pattern_sale). Bare den inneværende måneden kan endres.
+ */
+let oppskriftMaaned = forsteIMaaned(new Date());
+let oppskrifter = [];
+let oppskriftOpptatt = false;
+
+function forsteIMaaned(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+function maanedFlytt(iso, n) {
+  const [y, m] = iso.split("-").map(Number);
+  return forsteIMaaned(new Date(y, m - 1 + n, 1));
+}
+
+function maanedNavn(iso, medAar = false) {
+  const [y, m] = iso.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("nb-NO", medAar ? { month: "long", year: "numeric" } : { month: "long" });
+}
+
+function utgivere() {
+  return stores.find((s) => s.id === storeId)?.pattern_publishers ?? [];
+}
+
+/** Fanen vises bare for butikker som fører oppskrifter. Byttes butikk, følger fanen med. */
+function visOppskriftfane() {
+  const har = utgivere().length > 0;
+  el.faneOppskrifter.hidden = !har;
+  el.oppskriftHjelp.innerHTML = har
+    ? `Trykk <b>+1</b> hver gang dere selger en ${esc(utgivere().join(" eller "))}-oppskrift i butikken. Trykket dere feil, trekker <b>−</b> fra igjen. Tallene teller i måneden salget ble ført, og ${esc(utgivere().join(" og "))} ser dem.`
+    : "";
+  if (!el.visningOppskrifter.hidden) har ? lastOppskrifter() : velgFane("aktive");
+}
+
+function sistSolgt(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isoDag(d) === isoDag(new Date())) return `i dag ${klokke(iso)}`;
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
+}
+
+async function lastOppskrifter() {
+  if (!storeId || !utgivere().length) return;
+  const denne = forsteIMaaned(new Date());
+  if (oppskriftMaaned > denne) oppskriftMaaned = denne;
+  el.oppskriftNeste.disabled = oppskriftMaaned >= denne;
+  const navn = maanedNavn(oppskriftMaaned, true);
+  el.oppskriftMaaned.textContent = navn.charAt(0).toUpperCase() + navn.slice(1);
+
+  const { data, error } = await sb.rpc("pattern_sales_overview", { p_store: storeId, p_month: oppskriftMaaned });
+  if (error) {
+    console.error("[oppskrifter]", error);
+    el.oppskriftSum.innerHTML = "";
+    el.oppskriftListe.innerHTML = '<p class="empty">Fikk ikke hentet oppskriftene. Prøv igjen om litt.</p>';
+    return;
+  }
+  oppskrifter = data ?? [];
+  const sum = (felt) => oppskrifter.reduce((a, r) => a + Number(r[felt] ?? 0), 0);
+  const kort = (tall, tekst) => `<div class="tall__kort"><b>${antall(tall)}</b><span>${esc(tekst)}</span></div>`;
+  el.oppskriftSum.innerHTML =
+    kort(sum("solgt_maned"), `Solgt i ${maanedNavn(oppskriftMaaned)}`) +
+    kort(sum("solgt_forrige"), `Solgt i ${maanedNavn(maanedFlytt(oppskriftMaaned, -1))}`) +
+    kort(sum("solgt_aar"), `Solgt i ${oppskriftMaaned.slice(0, 4)}`);
+  tegnOppskrifter();
+}
+
+function tegnOppskrifter() {
+  const kanEndre = oppskriftMaaned === forsteIMaaned(new Date());
+  const sok = el.oppskriftSok.value.trim().toLocaleLowerCase("nb-NO");
+  const vis = oppskrifter.filter((r) => !sok || r.name.toLocaleLowerCase("nb-NO").includes(sok));
+  if (!vis.length) {
+    el.oppskriftListe.innerHTML = `<p class="empty">${sok ? "Ingen oppskrifter passer søket." : "Ingen oppskrifter å føre."}</p>`;
+    return;
+  }
+  el.oppskriftListe.innerHTML = vis.map((r) => {
+    const t = Number(r.solgt_maned ?? 0);
+    const sist = sistSolgt(r.sist_solgt);
+    return `<div class="oppskrift">
+      <div class="oppskrift__tekst">
+        <span class="oppskrift__navn">${esc(r.name)}</span>
+        <span class="oppskrift__solgt">${t ? (sist ? `Sist: ${sist}` : "") : `Ingen ${kanEndre ? "denne måneden" : "i måneden"}`}</span>
+      </div>
+      <span class="oppskrift__antall${t ? "" : " oppskrift__antall--null"}">${t}</span>
+      ${kanEndre ? `<button class="btn btn--secondary btn--minus" data-oppskrift="${r.pattern_id}" data-qty="-1" aria-label="Trekk fra én ${esc(r.name)}"${t > 0 ? "" : " disabled"}>−</button>
+      <button class="btn btn--primary btn--pluss" data-oppskrift="${r.pattern_id}" data-qty="1" aria-label="Solgt én ${esc(r.name)}">+1</button>` : ""}
+    </div>`;
+  }).join("");
+}
+
+el.oppskriftListe.addEventListener("click", async (e) => {
+  const knapp = e.target.closest("button[data-oppskrift]");
+  if (!knapp || oppskriftOpptatt) return;
+  oppskriftOpptatt = true;
+  knapp.disabled = true;
+  const qty = Number(knapp.dataset.qty);
+  const { error } = await sb.rpc("log_pattern_sale", { p_store: storeId, p_pattern: knapp.dataset.oppskrift, p_qty: qty });
+  oppskriftOpptatt = false;
+  if (error) {
+    console.error("[oppskrifter]", error);
+    toast(error.message?.includes("Ingen solgt") ? "Det står ingen solgt denne måneden å trekke fra." : "Fikk ikke lagret. Prøv igjen.", "error");
+  } else {
+    const navn = oppskrifter.find((r) => r.pattern_id === knapp.dataset.oppskrift)?.name ?? "";
+    toast(qty > 0 ? `+1 ${navn}` : `Trakk fra én ${navn}`);
+  }
+  await lastOppskrifter();
+});
+el.oppskriftSok.addEventListener("input", tegnOppskrifter);
+el.oppskriftForrige.addEventListener("click", () => {
+  oppskriftMaaned = maanedFlytt(oppskriftMaaned, -1);
+  lastOppskrifter();
+});
+el.oppskriftNeste.addEventListener("click", () => {
+  if (oppskriftMaaned >= forsteIMaaned(new Date())) return;
+  oppskriftMaaned = maanedFlytt(oppskriftMaaned, 1);
+  lastOppskrifter();
+});

@@ -54,6 +54,7 @@
     <button id="fane-historikk" class="fane" role="tab" aria-selected="false" aria-controls="visning-historikk">Tidligere ordrer</button>
     <button id="fane-salg" class="fane" role="tab" aria-selected="false" aria-controls="visning-salg" hidden>Salg</button>
     <button id="fane-oppgjor" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppgjor" hidden>Oppgjør</button>
+    <button id="fane-oppskrifter" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppskrifter" hidden>Oppskrifter</button>
     <button id="fane-garnly" class="fane" role="tab" aria-selected="false" aria-controls="visning-garnly" hidden>Garnly</button>
   </nav>
 
@@ -159,6 +160,22 @@
       <p class="svak">Beløpene er uten merverdiavgift. Grunnlaget er varesalg og fraktinntekt, minus fraktkostnad (avtalens sats per pakke) og det faktiske betalingsgebyret for ordren. Butikken får 90 % av grunnlaget og Garnly 10 %. Butikkens andel får merverdiavgift oppå, og returer i perioden trekkes fra. Eksempel: varer for 973 kr og frakt 79 kr gir 778,40 + 63,20 − 70,00 − 21,99 = 749,61 kr i grunnlag, og 674,65 kr til butikken før mva.</p>
       <p class="svak">En ordre teller i perioden den ble sendt. Salg sendt 1.–15. avregnes innen den 20. og utbetales innen den 25. Salg sendt 16.–siste avregnes innen den 5. og utbetales innen den 10. måneden etter. Testordrer telles ikke.</p>
     </section>
+  </main>
+
+  <!-- Oppskrifter: butikker som selger oppskrifter fra en utgiver (stores.pattern_publishers) fører
+       hvor mange de selger. Bare telling, ingen beløp (047). -->
+  <main id="visning-oppskrifter" class="admin" role="tabpanel" aria-labelledby="fane-oppskrifter" hidden>
+    <div class="maaned">
+      <button id="oppskrift-forrige" class="btn btn--secondary" aria-label="Forrige måned">‹ Forrige</button>
+      <h2 id="oppskrift-maaned" class="maaned__navn"></h2>
+      <button id="oppskrift-neste" class="btn btn--secondary" aria-label="Neste måned">Neste ›</button>
+    </div>
+    <div id="oppskrift-sum" class="tall"></div>
+    <div class="oppskrift-sok">
+      <input id="oppskrift-sok" type="search" placeholder="Søk etter oppskrift" aria-label="Søk etter oppskrift" autocapitalize="none" spellcheck="false">
+    </div>
+    <div id="oppskrift-liste" class="oppskrifter"></div>
+    <p class="svak" id="oppskrift-hjelp"></p>
   </main>
 
 </div>
