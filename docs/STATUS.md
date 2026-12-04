@@ -4,13 +4,19 @@ Oppdatert: 2026-12-01
 
 ## Fanen «Oppskrifter» for Garnkilden (04.12.2026)
 
+**Oppdatert samme dag: alle butikker** (Embrik: «Alle skal kunne selge de milotte oppskriftene»). Migrasjon 048
+(kjørt) gir alle butikker, også nye, `pattern_publishers = {Milotté}`, og legger til `pattern_sales_by_store(p_month)`
+for Garnly (bare `is_garnly_admin()`; butikkbrukere får null rader, sjekket). Siden Garnbutikk › Oppskrifter på
+admin.garnly.no viser solgt per butikk (måned, måneden før, året) og per oppskrift per butikk. Den ligger på grenen
+`claude/filene-osm-lkrd5t` i `garnlyno` og er IKKE lagt ut ennå: den må inn i `main` og `nettside` der.
+
 Garnkilden har lov til å selge Milottés oppskrifter i butikken og skal føre hvor mange de selger (Kurt, Embrik). Fanen «Oppskrifter» i panelet viser oppskriftene med **+1** og **−**, hvor mange som er solgt i måneden, måneden før og hittil i året, og når det sist ble trykket. Man kan bla tilbake i månedene; bare den inneværende måneden kan endres.
 
 - Migrasjon 047 (kjørt): `patterns`, `pattern_sales` (ett trykk per rad, slettes aldri), `stores.pattern_publishers`, RPC-ene `pattern_sales_overview` og `log_pattern_sale` (sjekker butikk, oppskrift og at − ikke gir under null).
 - 25 Milotté-oppskrifter fra milotte.no, uten TheaM-samarbeidene, Frej og Hildir. Jolie Poncho først, så Støl Sweater, resten alfabetisk.
-- Fanen vises bare for butikker med `pattern_publishers` (i dag bare Garnkilden).
+- Fanen vises for butikker med `pattern_publishers` (fra 048: alle).
 - Ny oppskrift: `insert into patterns (name, publisher) values ('…', 'Milotté');`. Ta en ut: `update patterns set active = false where …`.
-- Åpent: Milotté ser tallene ennå bare via Garnly (ingen egen innlogging eller rapport til dem).
+- Åpent: Milotté ser tallene bare via Garnly-admin (ingen egen rapport til dem).
 
 ## Nye garn i Garnly-butikken (03.12.2026)
 
