@@ -2,6 +2,20 @@
 
 Oppdatert: 2026-12-01
 
+## Danmark åpnet: KreStoffer live (07.12.2026)
+
+Alexander (KreStoffer) ba om å vente til mandag (personalet skulle læres opp, og Sandnes-garnet kom fredag). Åpnet
+mandag 07.12 ca. 11:45 norsk tid:
+
+- `stores.active = true` for KreStoffer, og **e-post per ordre** slått på (`notify_offers = true`,
+  `notify_channel = 'email'`, til webshop@krestoffer.dk). E-posten er på norsk, som panelet.
+- Fraktvalgene i markedet Danmark er aktive: «Pakkeshop» 59 DKK (971374559292) og «Levering til døren» 79 DKK
+  (971378163772). Sjekket med `draftOrderCalculate` til en adresse i Odense: begge vises, i DKK.
+- Synk 11:00 UTC ok, 799 varer på lager.
+- Ikke lagt ut: den nyeste timeout-sweeper (bundlen er klar). Den endrer bare noe når flere butikker sender til
+  samme land, og KreStoffer er alene i Danmark. Legges ut sammen med EU-åpningen.
+- EU-markedene står fortsatt som DRAFT (venter på KreStoffers OSS-registrering).
+
 ## Fanen «Oppskrifter» for Garnkilden (04.12.2026)
 
 **Oppdatert samme dag: alle butikker** (Embrik: «Alle skal kunne selge de milotte oppskriftene»). Migrasjon 048
