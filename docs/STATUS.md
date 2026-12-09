@@ -30,6 +30,9 @@ egen pris, KreStoffers bilder, Garnlys egen tekst. Byggeplan §15d.
 - **`import-partner-yarn`** (vedlikehold, v3) lager produktene, prisene og koblingene. Appens nøkkel mangler
   `write_publications` og `read/write_translations`, så publisering, dansk tekst og aktivering ble gjort via
   Shopify-koblingen (MCP). Skal det gjøres igjen: samme rekkefølge (ut av Norge → dansk tekst → publiser → aktiv).
+- **Resultat (09.12 kl. 17:45):** sync-products 5 452 aktive farger (fra 3 777), 1 463 nye alias, KreStoffer-synk
+  2 289 matchet (fra 848), 2 193 med lager. Sjekket på `/da-dk/`: Belle 29/34 kjøpbare til 18,50 kr, Hjertegarn
+  Cotton nr. 8 48/51, Elise 18/24, Snow 77/88; alle gir 404 i Norge.
 - **Ikke gjort:** nye Sandnes-farger/-garn KreStoffer har (Tykk Line, Mandarin Naturell, Spectra green …),
   Permin Bella/Bella Color-koblingen på fargenavn, og KreStoffers farger som mangler i Halvors utkast
   (f.eks. Leonora: 10 av 38 koblet). Tilbehør, kit og oppskrifter er ikke med.
