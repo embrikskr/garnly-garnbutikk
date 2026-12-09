@@ -2,6 +2,38 @@
 
 Oppdatert: 2026-12-01
 
+## Garnet KreStoffer har, inn i Garnly – bare i Danmark (09.12.2026)
+
+Embrik: «i garnly kan vi egt ha alle garnmerker da … kan ta alt garn». Valg (09.12): bare i Danmark, KreStoffers
+egen pris, KreStoffers bilder, Garnlys egen tekst. Byggeplan §15d.
+
+- **Hvorfor bare ~800 var koblet:** KreStoffer har 14 325 varianter (stoff, kit, oppskrifter, tilbehør og garn).
+  Av garnmerkene Garnly hadde, fører de bare Sandnes og litt Permin. 17 Atlas-farger manglet EAN hos Garnly
+  (rettet i Shopify 09.12 med KreStoffers strekkoder).
+- **64 garn er nå i Garnly, publisert bare i Danmark** (tag `kun-krestoffer`):
+  - 29 var alt **utkast i Garnly** (Halvors, okt. 2026, med fargekoder og EAN): 19 Drops og 10 Permin (Angel = «Angel
+    Mohair»). Aktivert med KreStoffers pris på fargene de har (koblet på EAN).
+  - 35 er **nye**: Hjertegarn (7), Lang Yarns (6), Rico Design (7), DMC (3), Katia (4), Lammy (3), Strikkefeber,
+    Drops Daisy og Glitter, Permin Julie og Jutta. KreStoffers bilder, Garnlys tekst (norsk + dansk), faktafeltene.
+  - Utelatt: DMC Mouliné (broderigarn), Permin Bella og Bella Color (Garnly har dem aktive; KreStoffer mangler EAN –
+    må kobles på fargenavn, se under).
+- **Norge:** markedet Norge har nå katalogen «Norge (uten garn som bare KreStoffer har)» med en publikasjon
+  (`Publication/234202169404`, alle produkter, `autoPublish`). De 64 er tatt ut. Nye produkter havner der av seg
+  selv. Sjekket: `garnly.no/products/drops-belle` gir 404, `/da-dk/products/drops-belle` vises. Merk:
+  `/products.json` tar ikke hensyn til markedet og lister dem likevel. Kolleksjoner styres av salgskanalen
+  (katalogpublikasjoner kan bare ha produkter).
+- **Pris:** faste DKK-priser i prislista Danmark (`PriceList/30608785468`) = KreStoffers pris. Grunnpris i NOK =
+  DKK × 1,431 (ECB 09.12), rundet opp; brukes ikke i noe aktivt marked.
+- **Kobling til lageret:** `partner_imports` (049) har KreStoffers variant → Garnly-variant. `link_partner_imports()`
+  gjør dem til `product_aliases` etter sync-products, så de matcher også der KreStoffer mangler EAN (Hjertegarn
+  Cotton nr. 8, Lammy Cotton 8/4 …).
+- **`import-partner-yarn`** (vedlikehold, v3) lager produktene, prisene og koblingene. Appens nøkkel mangler
+  `write_publications` og `read/write_translations`, så publisering, dansk tekst og aktivering ble gjort via
+  Shopify-koblingen (MCP). Skal det gjøres igjen: samme rekkefølge (ut av Norge → dansk tekst → publiser → aktiv).
+- **Ikke gjort:** nye Sandnes-farger/-garn KreStoffer har (Tykk Line, Mandarin Naturell, Spectra green …),
+  Permin Bella/Bella Color-koblingen på fargenavn, og KreStoffers farger som mangler i Halvors utkast
+  (f.eks. Leonora: 10 av 38 koblet). Tilbehør, kit og oppskrifter er ikke med.
+
 ## Danmark åpnet: KreStoffer live (07.12.2026)
 
 Alexander (KreStoffer) ba om å vente til mandag (personalet skulle læres opp, og Sandnes-garnet kom fredag). Åpnet

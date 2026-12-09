@@ -44,7 +44,8 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           041 ordre i partnerbutikkens Shopify, 042 oppgjør for selgerbutikk (DKK),
                           043 valutagebyret deles, 044 fraktinntekt per butikk,
                           045 butikk sender til flere land (ship_countries), 046 kundevaluta og kurs,
-                          047 oppskriftssalg (fanen «Oppskrifter»), 048 oppskrifter for alle butikker + oversikt per butikk
+                          047 oppskriftssalg (fanen «Oppskrifter»), 048 oppskrifter for alle butikker + oversikt per butikk,
+                          049 partner_imports (garn fra KreStoffers nettbutikk, §15d)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)
 panel/                    butikkpanelet (statisk side, Vercel med rot `panel/`).
                           garnly-butikkpanel.vercel.app – deployes av git push
@@ -89,6 +90,7 @@ supabase/functions/
   ship-order/             panelknappen «Slått ut og klar til sending» (bruker-JWT)
   store-settings/         butikkens egen innstilling: auto-godkjenning (bruker-JWT)
   backfill-lines/         vedlikehold: etterfyller varelinjer med felt som kom til senere
+  import-partner-yarn/    vedlikehold: garn fra KreStoffers nettbutikk inn i Garnlys Shopify (§15d, _shared/partner_import.ts)
   shopify-install/        Garnly-appen: installasjon og innlogging i partnerbutikkens egen Shopify
   admin-actions/          Garnly-admin: gi ordren til en butikk, prøv ruting på nytt (admin-JWT)
   ops-digest/             daglig cron kl. 08: e-post hvis noe står i «Trenger handling» (også feilede sendinger)
@@ -117,7 +119,7 @@ shopify-partner-app/      Garnly-appen for utenlandske partnerbutikker med egen 
 - **Supabase-koblingen (MCP) stopper SQL med DROP eller DELETE** til noen bekrefter i appen, og går ut på tid etter 60 s hvis ingen gjør det. Skriv migrasjoner uten dem når det går, eller be Embrik kjøre dem.
 - **Ikke legg kundedata i panel-viewene** utover det butikken trenger for å pakke og sende. `routing_orders.raw_order` skal aldri eksponeres.
 - **Ikke gjett på kassesystem-API-er.** Begge adaptere er verifisert mot ekte data (sept. 2026, Mystore-fargen 09.10.2026); feltnavn står i filhodene. Ved avvik: logg en rå eksempelrad og juster.
-- **Sortimentet styres i Shopify.** Aldri opprett produkter i Shopify fra butikkdata. Nye produkter legges inn av Embrik/Halvor; `sync-products` plukker dem opp.
+- **Sortimentet styres i Shopify.** Aldri opprett produkter i Shopify fra butikkdata. Nye produkter legges inn av Embrik/Halvor; `sync-products` plukker dem opp. Ett unntak (byggeplan §15d, 09.12.2026): garnet KreStoffer har, er lagt inn fra deres nettbutikk, med tag `kun-krestoffer`, bare synlig i Danmark/EU (markedet Norge har egen publikasjon uten dem).
 
 ## Status og åpne punkter
 

@@ -496,6 +496,32 @@ Danmark). Ikke Sveits, Færøyene, Grønland, Island, USA eller Brasil (utenfor 
   Garnly tar ikke moms. Avklares med KreStoffer og regnskapsfører, sammen med EUs
   rapporteringsplikt for plattformer (DAC7).
 
+### 15d. Garnet KreStoffer har, også merkene Garnly ikke hadde (besluttet 09.12.2026)
+
+Embrik 09.12.2026: «i garnly kan vi egt ha alle garnmerker da. må ikke bare være de vi har nå. kan ta alt
+garn.» KreStoffer har 94 garn med 2 859 farger i nettbutikken (produkttype «Garn», 09.12.2026). Av dem
+matchet 848 Garnly. Resten er Drops, Hjertegarn, DMC, Lang Yarns, Katia (Concept by Katia), Lammy,
+Strikkefeber, Permin/Rico Design og nye Sandnes-farger og -garn.
+
+- **Unntak fra «sortimentet styres i Shopify, aldri produkter fra butikkdata»:** garnet KreStoffer
+  har, legges inn i Garnlys Shopify ut fra KreStoffers nettbutikk. Bare garn (produkttype «Garn»), ikke
+  kit, oppskrifter, tilbehør eller stoff. Broderigarn (DMC Mouliné) er utelatt. Andre butikker får ikke
+  samme unntak uten en ny beslutning.
+- **Bare i Danmark** (og EU når det åpner). Ingen norsk butikk har merkene, og KreStoffer sender ikke
+  over tollgrensen, så i Norge ville de alltid stått utsolgt. Markedet Norge får en egen katalog med
+  en publikasjon som har alle produktene, unntatt de som bare KreStoffer har (tag `kun-krestoffer`).
+  Publikasjonen publiserer nye produkter av seg selv, så det Embrik og Halvor legger inn, vises i
+  Norge som før. Får en norsk butikk et av merkene, fjernes taggen og produktet legges i publikasjonen.
+- **Pris: KreStoffers egen** (Embrik 09.12.2026). Faste priser i prislista for Danmark (DKK), samme som
+  på krestoffer.dk. Grunnprisen i NOK er DKK-prisen omregnet, og brukes ikke i noe aktivt marked.
+- **Bilder: KreStoffers** (Embrik 09.12.2026: «bruk bildene men lag en egen tekst»). **Teksten er
+  Garnlys egen**, i samme mønster som de andre garnene: kort beskrivelse og faktafeltene `garnly.*`
+  (fiber, løpelengde, vekt, pinner, strikkefasthet, vask), med dansk oversettelse.
+- **Kobling til lageret:** hver farge kobles til KreStoffers variant med `product_aliases`
+  (`v:<variant-id>`), og får strekkoden når KreStoffer har en. Da matcher den selv om KreStoffer mangler
+  EAN (Permin Bella har ingen hos dem).
+- **Rutingen er uendret:** produktene har bare lager på KreStoffers lokasjon, så ordrene går til dem.
+
 ## 16. Kilder brukt i denne planen
 
 - Duell: `https://www.duell.no/support/api-dokumentasjon/` og Duells egen WooCommerce-integrasjon `https://github.com/Kasseservice/woocommerce-3x` (endepunkter og feltnavn hentet derfra)
