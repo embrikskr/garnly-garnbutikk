@@ -2,6 +2,24 @@
 
 Oppdatert: 2026-12-01
 
+## EU åpnet: KreStoffer selger i ti EU-land (10.12.2026)
+
+Alexander 10.12: OSS godkjent, bogholderen ferdig – «vi kan launche EU nu». Åpnet samme dag:
+
+- Deployet: **order-refunded** v3 (refusjon i EUR/SEK omregnes til DKK med gruppas kurs) og **admin-actions** v6
+  («Gi ordren til butikk» bruker `ship_countries`). offer-respond v36 lå ute fra før. timeout-sweeper (v31) er ikke
+  byttet: KreStoffer er eneste butikk i EU, så en ordre som ikke blir besvart, eskaleres uansett versjon.
+- **Språket:** butikkens primærspråk var byttet til norsk, så de ti adressene hadde blitt `/nb-de/` osv. Satt
+  tilbake til engelsk (`webPresenceUpdate`, `/en-de/`, `/en-at/` …).
+- **Markedene ACTIVE:** Østerrike, Belgia, Tyskland, Spania, Finland, Frankrike, Irland, Luxembourg, Nederland,
+  Sverige. Det gamle utkastmarkedet «Den europeiske union» står fortsatt som utkast (kan slettes).
+- **Sjekket:** `draftOrderCalculate` 2 × Sandnes Smart til Berlin: «Pickup point» 10,99 € (117,77 NOK), varer
+  15,90 €; til Stockholm: «Pickup point» 109 kr, varer 166 kr. `/en-de/`, `/en-se/`, `/en-fr/`: Drops Belle 29/34
+  kjøpbare (2,95 € / 28 kr), Sandnes Sunday 47/65 (8,95 € / 94 kr), «Add to cart» i EUR.
+- **Åpent:** produkttekstene er på norsk også på de engelske sidene (ingen engelsk oversettelse på noen produkter).
+  EU-prisene er Garnlys NOK-pris + 2 % med Shopifys avrunding, ikke KreStoffers egne priser (Danmark har faste).
+  Kassesjekken i shopify-app kjenner ikke `ship_countries`. Ingen ekte EU-ordre ennå.
+
 ## Garnet KreStoffer har, inn i Garnly – bare i Danmark (09.12.2026)
 
 Embrik: «i garnly kan vi egt ha alle garnmerker da … kan ta alt garn». Valg (09.12): bare i Danmark, KreStoffers
@@ -96,7 +114,7 @@ Garnkilden har lov til å selge Milottés oppskrifter i butikken og skal føre h
 - «Antall oppskrifter vi selger … oversikt og forenkling for oppgjør?» **Ikke bygget**, venter på
   Embrik: hvilke oppskrifter, hvem som får hva, og om det skal inn i avregningen.
 
-## KreStoffer selger i EU: klart, men ikke åpnet (01.12.2026)
+## KreStoffer selger i EU: forberedelser (01.12.2026, åpnet 10.12 – se over)
 
 Embrik: KreStoffer skal selge for Garnly i alle EU-landene i fraktlista deres (ikke Sveits,
 Færøyene, Grønland, Island, USA, Brasil). Byggeplan §15c.
