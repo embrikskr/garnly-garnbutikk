@@ -18,7 +18,7 @@ Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
   - ~~Hardkodet i temaets Liquid~~ – rettet 10.12: søkefeltet, «Etter type/merke», «Alt garn», «N farger», og på
     produktsiden «per nøste», USP-lista, faktaetikettene, «Frakt og retur» og oppskriftsboksen, pluss oppskriftsboksen
     i handlekurven, henter nå teksten fra `garnly.ui.*` i `locales/*.json` (nb, da, en ordrett som før; de, fr, nl,
-    es, fi, sv nye). Ingen `request.locale`-grener igjen i malene. Lagret i hovedtemaet (commit 598a0dd).
+    es, fi, sv nye). Ingen `request.locale`-grener igjen i malene. Publisert i hovedtemaet 10.12 (commit 598a0dd + 1a4d725; språkfilene de/es/fi/fr/nl/sv ble flettet med `garnly.*`-oversettelsene som translationsRegister hadde skrevet inn der, og sjekket like før publisering).
     Fraktteksten sier fortsatt «PostNord til pakkeboks» og «79 NOK i Norge» også på EU-språkene (oversatt fra
     engelsk) – KreStoffer sender EU-pakkene selv.
   - Produktmetafeltene (fiber, vaskeråd, pinner, produsent) – heller ikke oversatt til engelsk.
