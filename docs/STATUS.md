@@ -1,6 +1,32 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-01
+Oppdatert: 2026-12-10
+
+## Eget språk i hvert EU-marked (10.12.2026)
+
+Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
+
+- **Språk slått på og publisert:** de, fr, nl, es, fi, sv (`shopLocaleEnable` + `shopLocaleUpdate`). Standardspråk per
+  marked, engelsk som alternativ overalt: Tyskland og Østerrike `de`, Frankrike `fr`, Luxembourg `fr` (+ `de`),
+  Belgia `nl` (+ `fr`), Nederland `nl`, Spania `es`, Finland `fi` (+ `sv`), Sverige `sv`, Irland `en`.
+  Adressene er nå `/de-de/`, `/fr-fr/`, `/nl-be/`, `/sv-se/` osv.; `/en-xx/` virker fortsatt.
+- **Oversatt** (translationsRegister, alle seks språk): body_html og produkttype på alle 304 produkter, «Farge» på
+  alle 304, 14 kolleksjoner, 11 sider, menyene, 6 vilkårstekster, temaets maler og header/footer, 72 egne
+  `garnly.*`-temastrenger og 83 metaobjekter (kombinasjoner og plagg). Temaets egne tekster (knapper, kasse) hadde
+  språkene fra før. Sjekket: Drops Belle på `/de-de/`, `/fr-fr/`, `/nl-nl/`, `/es-es/`, `/fi-fi/`, `/sv-se/`.
+- **Står fortsatt på norsk** (ikke oversettbart med translationsRegister):
+  - Hardkodet i temaets Liquid: søkefeltet («Søk etter garn, merke eller farge»), «Etter type/Etter merke/Alt garn →»,
+    «N farger», og på produktsiden faktaetikettene, «per nøste à 50 g», USP-lista, «Trenger du en oppskrift?» og
+    «Frakt og retur» med «Frakt 79 kr i Norge, gratis over 1000 kr». Temaet har egen engelsk gren for disse; må
+    flyttes til `garnly.*`-nøkler i locale-filene.
+  - Produktmetafeltene (fiber, vaskeråd, pinner, produsent) – heller ikke oversatt til engelsk.
+  - Størrelser og fargenavn i metaobjektene (som på engelsk).
+- **Innhold som ikke stemmer for EU-kunder** (oversatt trofast, innholdet ikke endret – må avgjøres av Garnly):
+  vilkårene sier priser i norske kroner med norsk mva, norsk rett, Forbrukertilsynet/Forbrukerklageutvalget/
+  Datatilsynet, og at mottaker betaler toll utenfor Norge (EU-pakkene sendes fra Danmark, innenfor EU).
+  Forsiden og kunngjøringslinja sier «norske garnbutikker». Utlandsfrakt er 400 kr på siden «Frakt og retur», men
+  500 kr i fraktvilkårene. Interne lenker i de oversatte tekstene peker til ett marked per språk (f.eks. `/de-de/`
+  også for Østerrike).
 
 ## EU åpnet: KreStoffer selger i ti EU-land (10.12.2026)
 
@@ -16,8 +42,7 @@ Alexander 10.12: OSS godkjent, bogholderen ferdig – «vi kan launche EU nu». 
 - **Sjekket:** `draftOrderCalculate` 2 × Sandnes Smart til Berlin: «Pickup point» 10,99 € (117,77 NOK), varer
   15,90 €; til Stockholm: «Pickup point» 109 kr, varer 166 kr. `/en-de/`, `/en-se/`, `/en-fr/`: Drops Belle 29/34
   kjøpbare (2,95 € / 28 kr), Sandnes Sunday 47/65 (8,95 € / 94 kr), «Add to cart» i EUR.
-- **Åpent:** produkttekstene er på norsk også på de engelske sidene (ingen engelsk oversettelse på noen produkter).
-  EU-prisene er Garnlys NOK-pris + 2 % med Shopifys avrunding, ikke KreStoffers egne priser (Danmark har faste).
+- **Åpent:** EU-prisene er Garnlys NOK-pris + 2 % med Shopifys avrunding, ikke KreStoffers egne priser (Danmark har faste).
   Kassesjekken i shopify-app kjenner ikke `ship_countries`. Ingen ekte EU-ordre ennå.
 
 ## Garnet KreStoffer har, inn i Garnly – bare i Danmark (09.12.2026)
