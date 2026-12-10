@@ -37,7 +37,7 @@ Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
   varene og frakten momslinjer med leveringslandets sats (`_shared/vat.ts`), i kundens valuta og DKK, og satsen
   lagres i `routing_groups.vat_pct`. Provisjonen regnes av varene uten den momsen (`settlement_ex_vat(beløp, sats)`),
   ikke alltid 25 %; refusjonstriggeren likeså. Regneboka var uendret etter migrasjonen (74 rader, samme md5).
-  Gjelder ordrer KreStoffer godtar etter utrulling av offer-respond; eldre ordrer i deres Shopify har ingen
+  offer-respond v38 rullet ut 10.12 (sjekket mot bunten). Gjelder ordrer KreStoffer godtar fra nå; eldre ordrer i deres Shopify har ingen
   momslinjer. Alexander må bekrefte at de bruker OSS med satsen i kundens land.
 - **Innhold som ikke stemmer for EU-kunder** (oversatt trofast, innholdet ikke endret – må avgjøres av Garnly):
   vilkårene sier priser i norske kroner med norsk mva, norsk rett, Forbrukertilsynet/Forbrukerklageutvalget/
