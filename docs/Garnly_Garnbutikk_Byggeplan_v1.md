@@ -495,6 +495,13 @@ Danmark). Ikke Sveits, Færøyene, Grønland, Island, USA eller Brasil (utenfor 
 - **Moms:** KreStoffer er selger og må ta moms i kundens land (OSS i Danmark over 10 000 € i året).
   Garnly tar ikke moms. Avklares med KreStoffer og regnskapsfører, sammen med EUs
   rapporteringsplikt for plattformer (DAC7).
+  **Bygget 10.12.2026 (050):** ordren i KreStoffers Shopify får momslinjer med satsen i leveringslandet
+  (`_shared/vat.ts`: DK 25, DE 19, AT 20, BE 21, ES 21, FI 25,5, FR 20, IE 23, LU 17, NL 21, SE 25),
+  regnet ut av prisen kunden betalte, på varene og frakten, i kundens valuta og DKK. Shopify regner ikke
+  moms selv på ordrer laget med orderCreate, så uten dem viste kvitteringen og OSS-rapporten 0 i moms.
+  Satsen lagres på gruppa (`vat_pct`), og provisjonen regnes av varene uten den momsen (før: alltid 25 %).
+  Prisen kunden ser, er uendret; KreStoffer betaler momsen av den. Venter på at Alexander bekrefter OSS
+  med satsen i kundens land.
 
 ### 15d. Garnet KreStoffer har, også merkene Garnly ikke hadde (besluttet 09.12.2026)
 

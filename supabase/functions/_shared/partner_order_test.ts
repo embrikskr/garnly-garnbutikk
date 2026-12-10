@@ -33,8 +33,8 @@ Deno.test("byggPartnerordre: betalt, med kunden, frakt og merke som finner den i
   assertEquals((order.shippingAddress as Record<string, unknown>).countryCode, "DK");
   assertEquals((order.shippingAddress as Record<string, unknown>).address2, null);
   assertEquals((order.shippingAddress as Record<string, unknown>).firstName, "Mette");
-  assertEquals(order.lineItems, [{ variantId: "gid://shopify/ProductVariant/1", quantity: 3, priceSet: { shopMoney: { amount: "79.95", currencyCode: "DKK" } }, requiresShipping: true }]);
-  assertEquals(order.shippingLines, [{ title: "Fragt (Garnly)", priceSet: { shopMoney: { amount: "49.00", currencyCode: "DKK" } } }]);
+  assertEquals(order.lineItems, [{ variantId: "gid://shopify/ProductVariant/1", quantity: 3, priceSet: { shopMoney: { amount: "79.95", currencyCode: "DKK" } }, requiresShipping: true, taxLines: [{ title: "Moms", rate: 0.25, priceSet: { shopMoney: { amount: "47.97", currencyCode: "DKK" } } }] }]);
+  assertEquals(order.shippingLines, [{ title: "Fragt (Garnly)", priceSet: { shopMoney: { amount: "49.00", currencyCode: "DKK" } }, taxLines: [{ title: "Moms", rate: 0.25, priceSet: { shopMoney: { amount: "9.80", currencyCode: "DKK" } } }] }]);
   assertEquals((order.transactions as Array<{ amountSet: unknown }>)[0].amountSet, { shopMoney: { amount: "288.85", currencyCode: "DKK" } });
   assertEquals(order.tags, ["Garnly", "Garnly1050", partnerTag("g-1")]);
   assertEquals(order.note, "Garnly-ordre #1050. Betalt via Garnly, som afregner med jer.");
@@ -152,4 +152,39 @@ Deno.test("betaltMed: kortmerke og lommebok, aldri mer", () => {
 Deno.test("byggPartnerordre: notatet sier hvilket kort", () => {
   const { order } = byggPartnerordre({ ...grunnlag, betaltMed: "Visa (Apple Pay)" });
   assertEquals(order.note, "Garnly-ordre #1050. Betalt med Visa (Apple Pay) via Garnly, som afregner med jer.");
+});
+
+Deno.test("byggPartnerordre: momslinjer med leveringslandets sats, i begge valutaer", () => {
+  const { order } = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "Anna Schmidt", countryCodeV2: "DE" },
+    currency: "EUR", butikkValuta: "DKK", kurs: 7.4736,
+    linjer: [{ partnerVariantId: "gid://shopify/ProductVariant/1", qty: 2, unitPrice: 5.5, title: "Tynn Silk Mohair" }],
+    frakt: 10.99, fraktmetode: "Pickup point", test: false, sendKvittering: true,
+  });
+  const linje = (order.lineItems as Array<Record<string, any>>)[0];
+  assertEquals(linje.taxLines, [{
+    title: "MwSt.", rate: 0.19,
+    priceSet: { shopMoney: { amount: "13.12", currencyCode: "DKK" }, presentmentMoney: { amount: "1.76", currencyCode: "EUR" } },
+  }]);
+  const frakt = (order.shippingLines as Array<Record<string, any>>)[0];
+  assertEquals(frakt.taxLines[0].priceSet, { shopMoney: { amount: "13.11", currencyCode: "DKK" }, presentmentMoney: { amount: "1.75", currencyCode: "EUR" } });
+  assertEquals(order.taxesIncluded, true);
+});
+
+Deno.test("byggPartnerordre: dansk moms 25 % i DKK, ingen momslinjer for ukjent land", () => {
+  const dk = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "Ane", countryCodeV2: "DK" },
+    currency: "DKK", butikkValuta: "DKK", kurs: 1,
+    linjer: [{ partnerVariantId: "v", qty: 1, unitPrice: 36, title: "x" }],
+    frakt: 59, test: false, sendKvittering: true,
+  }).order;
+  assertEquals((dk.lineItems as Array<Record<string, any>>)[0].taxLines, [{ title: "Moms", rate: 0.25, priceSet: { shopMoney: { amount: "7.20", currencyCode: "DKK" } } }]);
+  assertEquals((dk.shippingLines as Array<Record<string, any>>)[0].taxLines[0].priceSet.shopMoney.amount, "11.80");
+  const us = byggPartnerordre({
+    groupId: "g1", orderName: "#2000", kunde: { name: "Ann", countryCodeV2: "US" },
+    currency: "DKK", linjer: [{ partnerVariantId: "v", qty: 1, unitPrice: 36, title: "x" }],
+    frakt: 59, test: false, sendKvittering: true,
+  }).order;
+  assertEquals((us.lineItems as Array<Record<string, any>>)[0].taxLines, undefined);
+  assertEquals((us.shippingLines as Array<Record<string, any>>)[0].taxLines, undefined);
 });

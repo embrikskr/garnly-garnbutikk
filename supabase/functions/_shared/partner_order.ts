@@ -15,12 +15,13 @@
  * `pos_deducted_at` settes med en gang (se inventory.ts – «slått ut, ikke sendt» legger varene
  * tilbake mens Garnlys Shopify holder dem som committed, så de ikke trekkes to ganger).
  *
- * Feltene i orderCreate er sjekket mot Admin API 2026-10 (18.11.2026).
+ * Feltene i orderCreate er sjekket mot Admin API 2026-10 (18.11.2026; momslinjer 10.12.2026).
  */
 import { adminClient, audit } from "./db.ts";
 import { partnerGql } from "./partner_shop.ts";
 import { createFulfillment, getFulfillmentOrder, gql, releaseHold } from "./shopify.ts";
 import { normalizeEan } from "./adapters/types.ts";
+import { momsIBelop, momsnavn, momssats } from "./vat.ts";
 import type { LineItem, StoreRow } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -183,6 +184,20 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
       presentmentMoney: { amount: total.toFixed(2), currencyCode: g.currency },
     }
     : penger(total);
+  // Momsen i leveringslandet (vat.ts): butikken er selger, og kvitteringen og momsrapporten deres
+  // skal vise den. Shopify regner ikke moms på ordrer laget med orderCreate, så den legges inn her.
+  // Beløpene er regnet ut av prisen kunden betalte, i begge valutaer hver for seg.
+  const sats = momssats(land);
+  const momslinjer = (iKundeValuta: number, iButikkensValuta: number) => sats == null ? [] : [{
+    title: momsnavn(land),
+    rate: sats / 100,
+    priceSet: omregnes
+      ? {
+        shopMoney: { amount: momsIBelop(iButikkensValuta, sats).toFixed(2), currencyCode: g.butikkValuta! },
+        presentmentMoney: { amount: momsIBelop(iKundeValuta, sats).toFixed(2), currencyCode: g.currency },
+      }
+      : { shopMoney: { amount: momsIBelop(iKundeValuta, sats).toFixed(2), currencyCode: g.currency } },
+  }];
   const order: Record<string, unknown> = {
     currency: omregnes ? g.butikkValuta : g.currency,
     ...(omregnes ? { presentmentCurrency: g.currency } : {}),
@@ -199,8 +214,17 @@ export function byggPartnerordre(g: PartnerordreGrunnlag) {
       priceSet: penger(l.unitPrice),
       requiresShipping: true,
       ...(l.grams && l.grams > 0 ? { weight: { value: l.grams, unit: "GRAMS" } } : {}),
+      ...(sats == null ? {} : {
+        taxLines: momslinjer(øre(l.unitPrice * l.qty), omregnes ? øre(iButikkValuta(l.unitPrice, g.kurs!) * l.qty) : øre(l.unitPrice * l.qty)),
+      }),
     })),
-    shippingLines: g.frakt != null ? [{ title: fraktTittel(g.fraktmetode), priceSet: penger(g.frakt) }] : [],
+    shippingLines: g.frakt != null
+      ? [{
+        title: fraktTittel(g.fraktmetode),
+        priceSet: penger(g.frakt),
+        ...(sats == null ? {} : { taxLines: momslinjer(g.frakt, omregnes ? iButikkValuta(g.frakt, g.kurs!) : g.frakt) }),
+      }]
+      : [],
     taxesIncluded: true,
     financialStatus: "PAID",
     transactions: [{ kind: "SALE", status: "SUCCESS", gateway: "Garnly", amountSet: betalt, test: g.test }],
@@ -408,6 +432,9 @@ export async function lagPartnerordre(groupId: string, store: StoreRow): Promise
       customer_gross: varer,
       customer_shipping: frakt ?? 0,
       fx_rate_to_settlement: kurs,
+      // Momsen i leveringslandet (vat.ts, 050). Oppgjøret regner provisjonen av varene uten denne
+      // momsen, ikke uten norsk.
+      vat_pct: momssats((ro.customer as { countryCodeV2?: string | null } | null)?.countryCodeV2),
       // Butikkens Shopify trakk lageret i det ordren ble laget. Se filhodet.
       pos_deducted_at: nå,
       pos_deducted_by: `ordre ${ordre.name} i butikkens Shopify`,

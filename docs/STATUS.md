@@ -32,10 +32,13 @@ Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
   Ikke publisert; Halvor, Alexander og regnskapsfører må lese. Embrik 10.12: retur til KreStoffer, kunden betaler
   returfrakten; kunden kontakter Garnly om alt; leveringstid 5–7 virkedager. KreStoffers juridiske navn/CVR mangler.
 - **Garnly er mva-registrert (Embrik 10.12).** Shopify regner 25 % mva i Norge (draftOrderCalculate: KOS 129 kr → 25,80).
-- **Moms i KreStoffers ordrer mangler:** `partner_order.ts` lager ordren med `taxesIncluded: true` men uten `taxLines`,
-  og Shopify regner ikke moms på API-ordrer. Kvitteringen og OSS-tallene hos KreStoffer viser da 0 i moms. Forslag:
-  momslinjer med leveringslandets sats (DK 25, DE 19, AT 20, BE 21, ES 21, FI 25,5, FR 20, IE 23, LU 17, NL 21, SE 25)
-  på varer og frakt. Venter på Alexander/regnskapsfører.
+- **Moms i KreStoffers ordrer (rettet 10.12, migrasjon 050):** ordren laget med orderCreate fikk `taxesIncluded: true`
+  uten `taxLines`, og Shopify regner ikke moms på API-ordrer – kvitteringen og OSS-tallene viste 0 i moms. Nå får
+  varene og frakten momslinjer med leveringslandets sats (`_shared/vat.ts`), i kundens valuta og DKK, og satsen
+  lagres i `routing_groups.vat_pct`. Provisjonen regnes av varene uten den momsen (`settlement_ex_vat(beløp, sats)`),
+  ikke alltid 25 %; refusjonstriggeren likeså. Regneboka var uendret etter migrasjonen (74 rader, samme md5).
+  Gjelder ordrer KreStoffer godtar etter utrulling av offer-respond; eldre ordrer i deres Shopify har ingen
+  momslinjer. Alexander må bekrefte at de bruker OSS med satsen i kundens land.
 - **Innhold som ikke stemmer for EU-kunder** (oversatt trofast, innholdet ikke endret – må avgjøres av Garnly):
   vilkårene sier priser i norske kroner med norsk mva, norsk rett, Forbrukertilsynet/Forbrukerklageutvalget/
   Datatilsynet, og at mottaker betaler toll utenfor Norge (EU-pakkene sendes fra Danmark, innenfor EU).
