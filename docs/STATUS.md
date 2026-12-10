@@ -23,6 +23,13 @@ Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
     engelsk) – KreStoffer sender EU-pakkene selv.
   - Produktmetafeltene (fiber, vaskeråd, pinner, produsent) – heller ikke oversatt til engelsk.
   - Størrelser og fargenavn i metaobjektene (som på engelsk).
+- **Fraktboksen, banneret og forsiden rettet (10.12):** produktsiden viser `usp2_eu` / `shipping_p1_eu` («sendes fra
+  en lokal garnbutikk i Danmark, fraktpris i kassen») når `localization.country` ikke er NO; plaggsidene bruker
+  `garnly.note_local` utenfor Norge. Banneret og «3. Sendes fra …» på forsiden sier «lokale garnbutikker» på alle språk
+  unntatt norsk (translationsRegister). Antar at KreStoffer er eneste butikk utenfor Norge – endres det, må teksten med.
+- **Vilkår for DK/EU:** utkast i Claude Docs («Kjøpsvilkår for kunder i EU – utkast»): KreStoffer som selger, Garnly
+  som formidler, dansk rett, ingen toll, åpne spørsmål (CVR, moms per land, returadresse, kontakt, leveringstid).
+  Ikke publisert; Halvor, Alexander og regnskapsfører må lese.
 - **Innhold som ikke stemmer for EU-kunder** (oversatt trofast, innholdet ikke endret – må avgjøres av Garnly):
   vilkårene sier priser i norske kroner med norsk mva, norsk rett, Forbrukertilsynet/Forbrukerklageutvalget/
   Datatilsynet, og at mottaker betaler toll utenfor Norge (EU-pakkene sendes fra Danmark, innenfor EU).
