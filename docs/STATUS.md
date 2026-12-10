@@ -15,10 +15,12 @@ Embrik: «kan ikke hvert marked ha deres eget språk». Gjort samme dag:
   `garnly.*`-temastrenger og 83 metaobjekter (kombinasjoner og plagg). Temaets egne tekster (knapper, kasse) hadde
   språkene fra før. Sjekket: Drops Belle på `/de-de/`, `/fr-fr/`, `/nl-nl/`, `/es-es/`, `/fi-fi/`, `/sv-se/`.
 - **Står fortsatt på norsk** (ikke oversettbart med translationsRegister):
-  - Hardkodet i temaets Liquid: søkefeltet («Søk etter garn, merke eller farge»), «Etter type/Etter merke/Alt garn →»,
-    «N farger», og på produktsiden faktaetikettene, «per nøste à 50 g», USP-lista, «Trenger du en oppskrift?» og
-    «Frakt og retur» med «Frakt 79 kr i Norge, gratis over 1000 kr». Temaet har egen engelsk gren for disse; må
-    flyttes til `garnly.*`-nøkler i locale-filene.
+  - ~~Hardkodet i temaets Liquid~~ – rettet 10.12: søkefeltet, «Etter type/merke», «Alt garn», «N farger», og på
+    produktsiden «per nøste», USP-lista, faktaetikettene, «Frakt og retur» og oppskriftsboksen, pluss oppskriftsboksen
+    i handlekurven, henter nå teksten fra `garnly.ui.*` i `locales/*.json` (nb, da, en ordrett som før; de, fr, nl,
+    es, fi, sv nye). Ingen `request.locale`-grener igjen i malene. Lagret i hovedtemaet (commit 598a0dd).
+    Fraktteksten sier fortsatt «PostNord til pakkeboks» og «79 NOK i Norge» også på EU-språkene (oversatt fra
+    engelsk) – KreStoffer sender EU-pakkene selv.
   - Produktmetafeltene (fiber, vaskeråd, pinner, produsent) – heller ikke oversatt til engelsk.
   - Størrelser og fargenavn i metaobjektene (som på engelsk).
 - **Innhold som ikke stemmer for EU-kunder** (oversatt trofast, innholdet ikke endret – må avgjøres av Garnly):
