@@ -1,6 +1,26 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-10
+Oppdatert: 2026-12-18
+
+## Første EU-ordre og fargen i tilbudsmailen (18.12.2026)
+
+- **#1104 til Frankrike** (Tynn Merinoull, 14 nøster) gikk til KreStoffer og ble godtatt. Ordren 65174-K ble laget i
+  deres Shopify i EUR med DKK ved siden av (kurs 7,4758), og fransk moms 20 % står på gruppa (`vat_pct`). Første ekte
+  ordre med momslinjer. Alexander: «plukket og pakket». Den står som «Ikke distribuert» hos Garnly til de markerer den
+  sendt i sin Shopify; sporingen hentes da innen et kvarter (`hentPartnerSporing`). Uprøvd: at Shipmondo lager fransk
+  etikett ut fra fraktlinja «Pickup point (Garnly)» (kunden velger ikke et bestemt hentested i Garnlys kasse).
+- **Tilbudsmailen viser farge, merke og strekkode** (Alexander: fargenummeret sto bare i panelet):
+  «4 × Tynn Merinoull – 3161 Mellombrun (Sandnes Garn, EAN 7039560720069)», garnpakker med innhold
+  (`tilbudslinje` i `_shared/notify.ts`, test i `notify_test.ts`). Rullet ut 18.12: order-intake v27,
+  offer-respond v39, timeout-sweeper v32 (første utrulling av sweeperen siden v31 – den har nå også `ship_countries`
+  og alt annet siden 01.12). Alle tre er byte-like buntene; sweeperen kjører hvert minutt uten feil etterpå.
+  store-settings bruker også `makeNextOffer`, men er ikke rullet ut på nytt.
+- **Danmark og EU ligger nå på garnly-knit.com** (`/da-dk/`, `/de-de/` osv.); garnly.no er Norge med dansk og engelsk
+  som ekstra språk. Lagt om utenfor denne økta.
+- **Priser i Danmark mot KreStoffer (15.12):** de 64 importerte garnene har KreStoffers pris. De 32 andre KreStoffer har
+  (Sandnes, Permin) får norsk pris omregnet + 2 %: stort sett 1–3 % over KreStoffer, men Ballerina Chunky Mohair 20 %
+  under (97 mot 121 kr), Bella +25 %, Cashmere +6 %, Fritidsgarn +5 %, Tynn Line −4 %. Venter på Embrik: følge
+  KreStoffers pris nøyaktig eller med +2 %.
 
 ## Eget språk i hvert EU-marked (10.12.2026)
 
