@@ -1,6 +1,22 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-18
+Oppdatert: 2026-12-22
+
+## Innkjøpsråd i butikkpanelet (22.12.2026) – LAGT UT
+
+Embrik: innkjøpsrådet i admin var for langt til å brukes. Butikkene skal få en kort oppsummering av hva som er solgt i
+hele Garnly og når, uten hvem som solgte.
+
+- **Ny fane «Innkjøpsråd»** i panelet: solgte nøster per uke i åtte uker, fargene butikken bør bestille mer av (Garnly
+  solgte flere siste fire uker enn butikken har på lager), og de seks garnene som selger mest, med uke for uke og «Stiger» /
+  «Faller». Alt fra `purchase_advice` (051). Garnly-brukere velger butikk.
+- **«Mest solgt i Garnly» er flyttet ut av «Salg»**, som nå bare er butikkens eget. `sales_report_total` (037) står i basen
+  og brukes fortsatt av admin.garnly.no.
+- Prøvd: 051 mot lokal Postgres 16 (perioder, testordre, kansellert, tilgang), utregningen som SELECT mot basen, og fanen
+  i Chromium på nettbrett og telefon med Strikkefryds tall.
+- **051 er kjørt 22.12.2026** gjennom Supabase-koblingen, etter Embriks ja («legg ut sidene som er feridg til nå»). Sjekket i
+  basen: lik fila, 246 nøster siste fire uker mot 255 før, en butikkbruker får bare svar for sin egen butikk, og uten
+  innlogging får ingen kjøre den. Fanen er ikke prøvd innlogget i det ekte panelet.
 
 ## Første EU-ordre og fargen i tilbudsmailen (18.12.2026)
 
