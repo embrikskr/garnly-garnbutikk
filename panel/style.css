@@ -372,3 +372,39 @@ button { font: inherit; }
 .oppskrift .btn--minus { min-height: 48px; min-width: 48px; padding: 0; font-size: 22px; }
 .oppskrift .btn--pluss { min-height: 48px; min-width: 64px; padding: 0 14px; font-size: 18px; font-weight: 700; }
 @media (max-width: 400px) { .oppskrifter { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- innkjøpsråd (051) */
+.kort { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.nokkel { margin: 0 0 16px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.nokkel b { font-size: 34px; line-height: 1; }
+.nokkel .svak { margin-left: 8px; }
+/* Tallet står over hver søyle, så det trengs ingen akse. */
+.soyler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.soyle { display: grid; gap: 6px; text-align: center; min-width: 0; }
+.soyle__felt { height: 150px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border); }
+.soyle__tall { font-size: 15px; font-weight: 600; line-height: 20px; flex: none; }
+.soyle__strek { height: calc((100% - 22px) * var(--h)); width: 100%; max-width: 44px; background: var(--wine); border-radius: 4px 4px 0 0; flex: none; }
+.soyle__uke { font-size: 13px; line-height: 1.25; color: var(--ink-soft); }
+.garnliste { padding: 4px 16px 12px; }
+.garnrad { display: grid; grid-template-columns: minmax(0, 1fr) 150px 74px 84px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.garnrad__navn, .garnrad__tall { display: grid; }
+.garnrad__tall { text-align: right; }
+.garnrad__tall b { font-size: 20px; line-height: 1.1; }
+.mini { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 40px; border-bottom: 1px solid var(--border); }
+.mini > span { display: flex; align-items: flex-end; }
+.mini i { width: 100%; background: var(--wine); border-radius: 2px 2px 0 0; }
+.retning { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.retning--opp { color: var(--green); }
+.retning--ned { color: var(--amber); }
+.garnliste__fot { margin: 12px 0 0; }
+@media (max-width: 620px) {
+  /* Seks faner får ikke plass i bredden på en telefon: raden ruller sidelengs, ikke hele siden. */
+  .faner { overflow-x: auto; }
+  .fane { flex: none; white-space: nowrap; }
+  .nokkel .svak { margin-left: 0; }
+  .soyler { gap: 4px; }
+  .soyle__uke { font-size: 10px; }
+  .garnrad { grid-template-columns: minmax(0, 1fr) 84px 52px; gap: 4px 12px; }
+  .garnrad__retning { grid-column: 1 / -1; }
+  .garnrad__retning:empty { display: none; }
+}

@@ -39,7 +39,10 @@ const el = {
   giSend: $("gi-send"), giLukk: $("gi-lukk"),
   faneSalg: $("fane-salg"), visningSalg: $("visning-salg"),
   salgButikk: $("salg-butikk"), salgButikkFelt: $("salg-butikk-felt"), salgPeriode: $("salg-periode"),
-  salgTotal: $("salg-total"), salgTopp: $("salg-topp"), salgManglet: $("salg-manglet"),
+  salgTopp: $("salg-topp"), salgManglet: $("salg-manglet"),
+  faneInnkjop: $("fane-innkjop"), visningInnkjop: $("visning-innkjop"),
+  innkjopButikk: $("innkjop-butikk"), innkjopButikkFelt: $("innkjop-butikk-felt"),
+  innkjopUker: $("innkjop-uker"), innkjopFarger: $("innkjop-farger"), innkjopGarn: $("innkjop-garn"),
   faneOppgjor: $("fane-oppgjor"), visningOppgjor: $("visning-oppgjor"),
   oppgjorButikk: $("oppgjor-butikk"), oppgjorButikkFelt: $("oppgjor-butikk-felt"),
   oppgjorForrige: $("oppgjor-forrige"), oppgjorNeste: $("oppgjor-neste"), oppgjorMaaned: $("oppgjor-maaned"),
@@ -162,8 +165,9 @@ async function start() {
   stores = alleButikker.filter((s) => mine.has(s.id));
 
   el.faneGarnly.hidden = !erAdmin;
-  // Salg og Oppgjør: butikken ser seg selv, Garnly velger butikk.
+  // Salg, Innkjøpsråd og Oppgjør: butikken ser seg selv, Garnly velger butikk.
   el.faneSalg.hidden = !(erAdmin || stores.length);
+  el.faneInnkjop.hidden = !(erAdmin || stores.length);
   el.faneOppgjor.hidden = !(erAdmin || stores.length);
   klargjorRapportvalg();
   if (!stores.length) {
@@ -203,6 +207,7 @@ async function start() {
       subscribe();
       refresh();
       if (!el.visningSalg.hidden) lastSalg();
+      if (!el.visningInnkjop.hidden) lastInnkjop();
       if (!el.visningOppgjor.hidden) lastOppgjor();
       visOppskriftfane();
     };
@@ -821,6 +826,7 @@ const FANER = {
   aktive: [el.faneAktive, el.visningAktive],
   historikk: [el.faneHistorikk, el.visningHistorikk],
   salg: [el.faneSalg, el.visningSalg],
+  innkjop: [el.faneInnkjop, el.visningInnkjop],
   oppgjor: [el.faneOppgjor, el.visningOppgjor],
   oppskrifter: [el.faneOppskrifter, el.visningOppskrifter],
   garnly: [el.faneGarnly, el.visningGarnly],
@@ -837,6 +843,7 @@ function velgFane(navn) {
   // historikken trenger ikke lastes på nytt hvert 20. sekund sammen med køen.
   if (navn === "historikk") lastHistorikk();
   if (navn === "salg") lastSalg();
+  if (navn === "innkjop") lastInnkjop();
   if (navn === "oppgjor") lastOppgjor();
   if (navn === "oppskrifter") lastOppskrifter();
   if (navn === "garnly") lastAdmin();
@@ -845,6 +852,7 @@ function velgFane(navn) {
 el.faneAktive.addEventListener("click", () => velgFane("aktive"));
 el.faneHistorikk.addEventListener("click", () => velgFane("historikk"));
 el.faneSalg.addEventListener("click", () => velgFane("salg"));
+el.faneInnkjop.addEventListener("click", () => velgFane("innkjop"));
 el.faneOppgjor.addEventListener("click", () => velgFane("oppgjor"));
 el.faneOppskrifter.addEventListener("click", () => velgFane("oppskrifter"));
 el.faneGarnly.addEventListener("click", () => velgFane("garnly"));
@@ -1265,13 +1273,16 @@ async function adminHandling_kall(body) {
  */
 function klargjorRapportvalg() {
   el.salgButikkFelt.hidden = !erAdmin;
+  el.innkjopButikkFelt.hidden = !erAdmin;
   el.oppgjorButikkFelt.hidden = !erAdmin;
   if (!erAdmin) return;
   const valg = alleButikker.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
   el.salgButikk.innerHTML = valg;
+  el.innkjopButikk.innerHTML = valg;
   el.oppgjorButikk.innerHTML = valg;
   const start = stores[0]?.id ?? alleButikker[0]?.id ?? "";
   el.salgButikk.value = start;
+  el.innkjopButikk.value = start;
   el.oppgjorButikk.value = start;
 }
 
@@ -1298,28 +1309,15 @@ async function lastSalg() {
   const butikk = rapportbutikk(el.salgButikk);
   if (!butikk) return;
   const dager = Number(el.salgPeriode.value) || 30;
-  const [total, topp, manglet] = await Promise.all([
-    sb.rpc("sales_report_total", { p_days: dager, p_store: butikk }),
+  const [topp, manglet] = await Promise.all([
     sb.rpc("sales_report_top", { p_days: dager, p_store: butikk }),
     sb.rpc("sales_report_missed", { p_days: dager, p_store: butikk }),
   ]);
-  if (total.error || topp.error || manglet.error) {
-    console.error("[salg]", total.error ?? topp.error ?? manglet.error);
+  if (topp.error || manglet.error) {
+    console.error("[salg]", topp.error ?? manglet.error);
     toast("Fikk ikke hentet salgsrapporten.", "error");
     return;
   }
-  // Totalen på tvers av butikkene. «Dere har nå» i rødt når butikken ikke har noe av en vare
-  // som går – det er hele poenget med tabellen.
-  const tot = total.data ?? [];
-  el.salgTotal.innerHTML = tot.length
-    ? `<table><thead><tr><th>Vare</th><th class="num">Nøster</th><th class="num">Ordrer</th><th class="num">Dere har nå</th></tr></thead><tbody>${
-      tot.map((r) => `<tr>
-        <td>${esc(r.vare)}</td>
-        <td class="num">${antall(r.antall)}</td>
-        <td class="num">${antall(r.ordrer)}</td>
-        <td class="num${Number(r.lager_na ?? 0) === 0 ? " svak--feil" : ""}">${antall(r.lager_na ?? 0)}</td>
-      </tr>`).join("")}</tbody></table>`
-    : '<p class="empty">Ingen salg i perioden.</p>';
   const t = topp.data ?? [];
   el.salgTopp.innerHTML = t.length
     ? `<table><thead><tr><th>Vare</th><th class="num">Nøster</th><th class="num">Ordrer</th><th class="num">Beløp</th><th class="num">På lager nå</th></tr></thead><tbody>${
@@ -1346,6 +1344,82 @@ async function lastSalg() {
 
 el.salgPeriode.addEventListener("change", lastSalg);
 el.salgButikk.addEventListener("change", lastSalg);
+
+// ---------------------------------------------------------------- innkjøpsråd
+
+const MAANED_KORT = ["jan", "feb", "mars", "april", "mai", "juni", "juli", "aug", "sep", "okt", "nov", "des"];
+
+/** «16.–22. des», eller «25. nov–1. des» når uka går over et månedsskifte. */
+function ukespenn(u) {
+  const [, m1, d1] = u.fra.split("-").map(Number);
+  const [, m2, d2] = u.til.split("-").map(Number);
+  return m1 === m2
+    ? `${d1}.–${d2}. ${MAANED_KORT[m2 - 1]}`
+    : `${d1}. ${MAANED_KORT[m1 - 1]}–${d2}. ${MAANED_KORT[m2 - 1]}`;
+}
+
+/** Høyden på en søyle i prosent av den høyeste. En uke med salg er alltid synlig. */
+function hoyde(v, maks) {
+  return v > 0 && maks > 0 ? Math.max(4, Math.round((v / maks) * 100)) : 0;
+}
+
+const RETNING = {
+  opp: '<span class="retning retning--opp">↑ Stiger</span>',
+  ned: '<span class="retning retning--ned">↓ Faller</span>',
+};
+
+/**
+ * «Innkjøpsråd»: hva som er solgt i hele Garnly, når, og hva butikken har lite av. Alt kommer
+ * ferdig regnet fra purchase_advice (051), også hva som stiger og hva som bør bestilles.
+ */
+async function lastInnkjop() {
+  const butikk = rapportbutikk(el.innkjopButikk);
+  if (!butikk) return;
+  const { data, error } = await sb.rpc("purchase_advice", { p_store: butikk });
+  if (butikk !== rapportbutikk(el.innkjopButikk)) return; // butikken ble byttet mens vi ventet
+  if (error || !data) {
+    console.error("[innkjøpsråd]", error);
+    toast("Fikk ikke hentet innkjøpsrådet.", "error");
+    return;
+  }
+  const uker = data.uker ?? [];
+  const maks = Math.max(0, ...uker.map((u) => Number(u.antall)));
+  el.innkjopUker.innerHTML = `
+    <p class="nokkel"><b>${antall(data.solgt)}</b> nøster siste 4 uker
+      <span class="svak">${antall(data.solgt_foer)} de 4 ukene før</span></p>
+    <ol class="soyler">${uker.map((u) => `
+      <li class="soyle" title="${esc(ukespenn(u))}: ${antall(u.antall)} nøster">
+        <span class="soyle__felt"><span class="soyle__tall">${antall(u.antall)}</span>
+          <span class="soyle__strek" style="--h:${hoyde(Number(u.antall), maks) / 100}"></span></span>
+        <span class="soyle__uke">${esc(ukespenn(u)).replace(/ /g, "&nbsp;").replace("–", "–<wbr>")}</span>
+      </li>`).join("")}</ol>`;
+
+  const farger = data.farger ?? [];
+  el.innkjopFarger.innerHTML = farger.length
+    ? `<table><thead><tr><th>Garn og farge</th><th class="num">Solgt i Garnly<br>siste 4 uker</th><th class="num">Dere har<br>på lager</th></tr></thead><tbody>${
+      farger.map((f) => `<tr>
+        <td><b>${esc(f.farge ?? f.garn)}</b><br><span class="svak">${esc(f.farge ? f.garn : f.merke)}</span></td>
+        <td class="num">${antall(f.solgt)}</td>
+        <td class="num${Number(f.lager) === 0 ? " svak--feil" : ""}">${antall(f.lager)}</td>
+      </tr>`).join("")}</tbody></table>`
+    : '<p class="empty">Dere har nok av det som selger mest akkurat nå.</p>';
+
+  const garn = data.garn ?? [];
+  el.innkjopGarn.innerHTML = garn.length
+    ? garn.map((g) => {
+      const topp = Math.max(0, ...g.uker.map(Number));
+      return `<div class="garnrad">
+        <div class="garnrad__navn"><b>${esc(g.garn)}</b><span class="svak">${esc(g.merke)}</span></div>
+        <div class="mini" role="img" aria-label="Nøster per uke, eldste først: ${g.uker.map(Number).join(", ")}">${
+          g.uker.map((v, i) => `<span title="${uker[i] ? esc(ukespenn(uker[i])) : ""}: ${antall(v)} nøster"><i style="height:${hoyde(Number(v), topp)}%"></i></span>`).join("")}</div>
+        <div class="garnrad__tall"><b>${antall(g.solgt)}</b><span class="svak">nøster</span></div>
+        <div class="garnrad__retning">${RETNING[g.retning] ?? ""}</div>
+      </div>`;
+    }).join("") + '<p class="svak garnliste__fot">Tallet er siste 4 uker. Søylene er de siste 8 ukene, uke for uke.</p>'
+    : '<p class="empty">Ingen salg de siste 4 ukene.</p>';
+}
+
+el.innkjopButikk.addEventListener("change", lastInnkjop);
 
 // Perioden som vises i «Oppgjør»: den 1. eller den 16. i måneden (ÅÅÅÅ-MM-DD). Avtalen gjør opp
 // to ganger i måneden, etter dagen ordren ble sendt. Starter på perioden som løper nå.
