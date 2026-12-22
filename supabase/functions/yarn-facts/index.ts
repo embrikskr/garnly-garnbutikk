@@ -13,7 +13,7 @@
  */
 import { json } from "../_shared/db.ts";
 import { gql } from "../_shared/shopify.ts";
-import { bridgeActor } from "../_shared/admin_bridge.ts";
+import { databaseAccepts, verifiedBridgeActor } from "../_shared/admin_bridge.ts";
 import { insertFacts, metafieldsFor, missingFacts, TRANSLATED, translateValues, valueProblem, YARN_FACTS, type YarnValues } from "../_shared/yarn_facts.ts";
 
 const FIELDS = `id handle title vendor status productType tags descriptionHtml
@@ -155,7 +155,12 @@ async function fill(item: { handle?: unknown; values?: unknown }, dryRun: boolea
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, melding: "method not allowed" }, 405);
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const bridge = bridgeActor(token, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), req.headers.get("x-garnly-actor"));
+  const bridge = await verifiedBridgeActor(
+    token,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    req.headers.get("x-garnly-actor"),
+    databaseAccepts,
+  );
   if (bridge.kind === "missing_actor") return json({ ok: false, melding: "x-garnly-actor mangler" }, 400);
   if (bridge.kind !== "ok") return json({ ok: false, melding: "Krever admin.garnly.no" }, 403);
 
