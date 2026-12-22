@@ -47,6 +47,7 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           047 oppskriftssalg (fanen «Oppskrifter»), 048 oppskrifter for alle butikker + oversikt per butikk,
                           049 partner_imports (garn fra KreStoffers nettbutikk, §15d)
                           052 fraktfakturaer og utsending av avregningen (051 er innkjøpsråd),
+                          053 fraktfakturaene føres av seg selv fra desember 2026,
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
                           051 innkjøpsråd til butikkene (fanen «Innkjøpsråd»)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)

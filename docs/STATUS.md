@@ -4,12 +4,15 @@ Oppdatert: 2026-12-22
 
 ## Fraktfakturaer og utsending av avregningen (22.12.2026)
 
-- **SQL MÅ KJØRES:** `052_fraktfaktura_og_utsending.sql` (nummer 051 er innkjøpsrådene). Trygg å kjøre flere ganger, ingen
+- **SQL MÅ KJØRES:** `053_frakt_av_seg_selv.sql` (etter 052, trygg å kjøre flere ganger). Fra og med desember 2026 føres
+  fraktfakturaene av seg selv (`apply_due_freight_invoices`), og de uvanlige stopper med en grunn (`freight_invoice_status`).
+  Månedene før står med 70 kr og rettes ikke (Embrik 23.12.2026).
+- **SQL KJØRT 22.12.2026:** `052_fraktfaktura_og_utsending.sql` (nummer 051 er innkjøpsrådene). Trygg å kjøre flere ganger, ingen
   DROP, og regneboka og avregningene som finnes, er urørt. Prøvd tre ganger på rad lokalt (`qa/sql/052_*.sql`).
 - Admin leser fraktfakturaene fra Proteria inn i `freight_invoices`. **Fakturaen gjelder, med alle kostnader, også gebyrer**
   (Embrik 22.12.2026). Til den er kommet, trekkes 70 kr per ordre foreløpig; `apply_freight_invoice` fører forskjellen som en
-  justering på siste dag i måneden når en person trykker «Ta med». Betalte avregninger endres aldri.
-- Strikkefryd: oktober 916 kr mot 420 trukket gir −558,00 kr, november 1 980 mot 2 100 gir +135,00 kr (inkl. mva).
+  justering på siste dag i måneden av seg selv (053). Betalte avregninger endres aldri.
+- Strikkefryd: oktober 916 kr mot 420 trukket gir −558,00 kr, november 1 980 mot 2 100 gir +135,00 kr (inkl. mva). Ingen av dem føres.
 - `settlement_statements.mail_*` sier når og til hvem avregningen ble sendt fra admin.garnly.no.
 - Panelet er ikke endret: en justering vises alt i returlista på Oppgjør, med teksten.
 - **4 øre:** SF-2026-02 er 8 156,98 kr her, men Halvor sendte og betalte 8 156,94 kr 25.11. Ikke rettet.
