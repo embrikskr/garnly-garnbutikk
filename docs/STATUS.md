@@ -2,7 +2,7 @@
 
 Oppdatert: 2026-12-22
 
-## Innkjøpsråd i butikkpanelet (22.12.2026) – UTKAST, ikke lagt ut
+## Innkjøpsråd i butikkpanelet (22.12.2026) – LAGT UT
 
 Embrik: innkjøpsrådet i admin var for langt til å brukes. Butikkene skal få en kort oppsummering av hva som er solgt i
 hele Garnly og når, uten hvem som solgte.
@@ -14,8 +14,9 @@ hele Garnly og når, uten hvem som solgte.
   og brukes fortsatt av admin.garnly.no.
 - Prøvd: 051 mot lokal Postgres 16 (perioder, testordre, kansellert, tilgang), utregningen som SELECT mot basen, og fanen
   i Chromium på nettbrett og telefon med Strikkefryds tall.
-- **For å legge ut:** Embrik sier ja, kjører `051_innkjopsraad.sql` i SQL Editor for Garnly-garnbutikk, og så flettes
-  grenen. SQL-en først: uten den viser fanen bare en feilmelding.
+- **051 er kjørt 22.12.2026** gjennom Supabase-koblingen, etter Embriks ja («legg ut sidene som er feridg til nå»). Sjekket i
+  basen: lik fila, 246 nøster siste fire uker mot 255 før, en butikkbruker får bare svar for sin egen butikk, og uten
+  innlogging får ingen kjøre den. Fanen er ikke prøvd innlogget i det ekte panelet.
 
 ## Første EU-ordre og fargen i tilbudsmailen (18.12.2026)
 
