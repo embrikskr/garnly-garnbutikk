@@ -96,6 +96,7 @@ supabase/functions/
   import-partner-yarn/    vedlikehold: garn fra KreStoffers nettbutikk inn i Garnlys Shopify (§15d, _shared/partner_import.ts)
   shopify-install/        Garnly-appen: installasjon og innlogging i partnerbutikkens egen Shopify
   admin-actions/          Garnly-admin: gi ordren til en butikk, prøv ruting på nytt (admin-JWT)
+  yarn-facts/             admin.garnly.no: garnfakta som mangler i Shopify, les og fyll tomme felt (_shared/yarn_facts.ts)
   ops-digest/             daglig cron kl. 08: e-post hvis noe står i «Trenger handling» (også feilede sendinger)
 scripts/                  set-barcodes.ts, import-products.ts, backfill-store-inventory.ts, enable-tracking.ts
 dashboard/                Next.js admin-dashboard (Vercel): oversikt, ordrer, umatchet, lager, synk
