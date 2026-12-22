@@ -4,16 +4,17 @@
 -- dette inn i oppgjøret så avregningen blir riktig», og avregningen skal kunne sendes derfra.
 --
 -- Fraktfakturaen kommer fra Proteria (Logistras partner for frakt), én per butikk per måned, noen
--- dager ut i neste måned. Oppgjøret trekker avtalens sats per pakke (70 kr) med en gang, fordi
--- 1.–15. avregnes lenge før fakturaen finnes. Når fakturaen er kommet, regnes forskjellen:
+-- dager ut i neste måned. Fakturaen gjelder, med ALLE kostnadene på den, også gebyrer (Embrik 22.12.2026:
+-- «bruk etter fakturaen. hvor mye det faktisk koster ink alle kost»). 1.–15. avregnes lenge før den
+-- finnes, så til da trekkes 70 kr per ordre foreløpig. Når fakturaen er kommet, regnes forskjellen:
 --
---   forskjell = frakt på fakturaen uten mva − satsene som er trukket for ordrene sendt i måneden
+--   forskjell = hele fakturaen uten mva − satsene som er trukket for ordrene sendt i måneden
 --   butikken bærer sin prosent (90 %) av forskjellen, med mva oppå hvis den er registrert
 --
 -- Var frakten dyrere enn satsene, trekkes butikken. Var den billigere, får den det tilbake. Det føres
 -- som én justering på siste dag i måneden, og havner i den åpne perioden etter samme regel som
 -- returene (settlement_period_for): 16.–siste hvis den ikke er avregnet, ellers den neste.
--- Gebyrer på fakturaen («manglende EDI-gebyr») er ikke frakt og holdes utenfor.
+-- Gebyrene («manglende EDI-gebyr») står også for seg i fees_ex_vat, så de kan vises.
 --
 -- INGENTING føres av seg selv: admin leser fakturaene inn, og en person tar med justeringen.
 --
@@ -101,7 +102,7 @@ as $$
     from freight_invoices i left join stores s on s.id = i.store_id
   ), r as (
     select f.*, coalesce(l.ordrer, 0) as ordrer, coalesce(l.satser, 0) as satser,
-           f.freight_ex_vat - coalesce(l.satser, 0) as diff
+           f.sum_ex_vat - coalesce(l.satser, 0) as diff
     from f
     left join lateral (
       select count(*)::int as ordrer, sum(x.fraktkostnad) as satser
@@ -158,9 +159,9 @@ begin
   if o.justering <> 0 then
     insert into settlement_adjustments (store_id, amount_inc_vat, reason, occurred_at, kind)
     values (o.store_id, o.justering,
-      format('Frakt %s etter faktura %s fra %s: %s kr for %s pakker, mot %s kr i satser for %s ordre (uten mva)',
+      format('Frakt %s etter faktura %s fra %s: %s kr med alle kostnader for %s pakker, mot %s kr trukket foreløpig for %s ordre (uten mva)',
              to_char(o.maned, 'MM.YYYY'), o.invoice_no, o.supplier,
-             replace(o.freight_ex_vat::text, '.', ','), coalesce(o.parcels::text, 'ukjent antall'),
+             replace(o.sum_ex_vat::text, '.', ','), coalesce(o.parcels::text, 'ukjent antall'),
              replace(o.satser::text, '.', ','), o.ordrer),
       ((o.maned + interval '1 month' - interval '1 day') + interval '12 hours') at time zone 'Europe/Oslo', 'manual')
     returning id into v_adj;
@@ -168,7 +169,7 @@ begin
   update freight_invoices set applied_at = now(), applied_by = v_by, adjustment_id = v_adj where id = p_id;
   insert into audit_log (entity, entity_id, event, payload)
   values ('store', o.store_id, 'freight_invoice_applied',
-          jsonb_build_object('faktura', o.invoice_no, 'maned', o.maned, 'frakt', o.freight_ex_vat, 'satser', o.satser,
+          jsonb_build_object('faktura', o.invoice_no, 'maned', o.maned, 'frakt', o.sum_ex_vat, 'satser', o.satser,
                              'justering', o.justering, 'av', v_by));
   return o.justering;
 end $$;

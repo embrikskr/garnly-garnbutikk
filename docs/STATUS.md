@@ -6,12 +6,21 @@ Oppdatert: 2026-12-22
 
 - **SQL MÅ KJØRES:** `052_fraktfaktura_og_utsending.sql` (nummer 051 er innkjøpsrådene). Trygg å kjøre flere ganger, ingen
   DROP, og regneboka og avregningene som finnes, er urørt. Prøvd tre ganger på rad lokalt (`qa/sql/052_*.sql`).
-- Admin leser fraktfakturaene fra Proteria inn i `freight_invoices`. Oppgjøret trekker fortsatt 70 kr per pakke med en gang;
-  `apply_freight_invoice` fører forskjellen til den faktiske frakten som en justering på siste dag i måneden. Bare når en
-  person trykker «Ta med». Gebyrer på fakturaen holdes utenfor.
+- Admin leser fraktfakturaene fra Proteria inn i `freight_invoices`. **Fakturaen gjelder, med alle kostnader, også gebyrer**
+  (Embrik 22.12.2026). Til den er kommet, trekkes 70 kr per ordre foreløpig; `apply_freight_invoice` fører forskjellen som en
+  justering på siste dag i måneden når en person trykker «Ta med». Betalte avregninger endres aldri.
+- Strikkefryd: oktober 916 kr mot 420 trukket gir −558,00 kr, november 1 980 mot 2 100 gir +135,00 kr (inkl. mva).
 - `settlement_statements.mail_*` sier når og til hvem avregningen ble sendt fra admin.garnly.no.
 - Panelet er ikke endret: en justering vises alt i returlista på Oppgjør, med teksten.
 - **4 øre:** SF-2026-02 er 8 156,98 kr her, men Halvor sendte og betalte 8 156,94 kr 25.11. Ikke rettet.
+
+## Garnfakta fra admin (22.12.2026) – LAGT UT
+
+- **`yarn-facts`** leser fiber, løpelengde, pinner, strikkefasthet og vaskeråd på alle aktive garn og fyller det som
+  mangler, for admin.garnly.no › Garn og lager › Datahull (Embrik: agenten skal hente og fylle inn automatisk). Bare
+  tomme felt, bare verdier med fast form, metafelt og beskrivelse i samme kall. Tilgang som `admin-actions`.
+- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). `yarn-facts` v1 lagt ut 22.12 (buntet med esbuild uten kommentarer).
+- Oversettelsene (åtte språk) får linjene bare når Shopify-nøkkelen har `read_translations` og `write_translations`.
 
 ## Innkjøpsråd i butikkpanelet (22.12.2026) – LAGT UT
 
