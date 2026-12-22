@@ -21,7 +21,7 @@
 import { adminClient, json } from "../_shared/db.ts";
 import { cors } from "../_shared/cors.ts";
 import { provRutingPaNytt, tildelManuelt } from "../_shared/offers.ts";
-import { bridgeActor } from "../_shared/admin_bridge.ts";
+import { databaseAccepts, verifiedBridgeActor } from "../_shared/admin_bridge.ts";
 
 Deno.serve(async (req) => {
   const CORS = cors(req);
@@ -31,7 +31,12 @@ Deno.serve(async (req) => {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ ok: false, melding: "ikke innlogget" }, 401, CORS);
 
-  const bridge = bridgeActor(jwt, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), req.headers.get("x-garnly-actor"));
+  const bridge = await verifiedBridgeActor(
+    jwt,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    req.headers.get("x-garnly-actor"),
+    databaseAccepts,
+  );
   if (bridge.kind === "missing_actor") {
     return json({ ok: false, melding: "x-garnly-actor mangler" }, 400, CORS);
   }
