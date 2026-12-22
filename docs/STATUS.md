@@ -19,7 +19,7 @@ Oppdatert: 2026-12-22
 - **`yarn-facts`** leser fiber, løpelengde, pinner, strikkefasthet og vaskeråd på alle aktive garn og fyller det som
   mangler, for admin.garnly.no › Garn og lager › Datahull (Embrik: agenten skal hente og fylle inn automatisk). Bare
   tomme felt, bare verdier med fast form, metafelt og beskrivelse i samme kall. Tilgang som `admin-actions`.
-- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). `yarn-facts` v1 lagt ut 22.12 (buntet med esbuild uten kommentarer).
+- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). `yarn-facts` v2 lagt ut 22.12 (buntet med esbuild uten kommentarer). v1 svarte 403 til admin: `SUPABASE_SERVICE_ROLE_KEY` i Edge Functions er nå den nye typen (`sb_secret_…`), mens admin sender den eldre JWT-en. `verifiedBridgeActor` godtar begge. `admin-actions` og `settlement-fees` er rettet i koden, men ikke lagt ut.
 - Oversettelsene (åtte språk) får linjene bare når Shopify-nøkkelen har `read_translations` og `write_translations`.
 
 ## Innkjøpsråd i butikkpanelet (22.12.2026) – LAGT UT
