@@ -53,6 +53,7 @@
     <button id="fane-aktive" class="fane fane--valgt" role="tab" aria-selected="true" aria-controls="visning-aktive">Aktive ordrer</button>
     <button id="fane-historikk" class="fane" role="tab" aria-selected="false" aria-controls="visning-historikk">Tidligere ordrer</button>
     <button id="fane-salg" class="fane" role="tab" aria-selected="false" aria-controls="visning-salg" hidden>Salg</button>
+    <button id="fane-innkjop" class="fane" role="tab" aria-selected="false" aria-controls="visning-innkjop" hidden>Innkjøpsråd</button>
     <button id="fane-oppgjor" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppgjor" hidden>Oppgjør</button>
     <button id="fane-oppskrifter" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppskrifter" hidden>Oppskrifter</button>
     <button id="fane-garnly" class="fane" role="tab" aria-selected="false" aria-controls="visning-garnly" hidden>Garnly</button>
@@ -124,12 +125,6 @@
     </div>
 
     <section>
-      <h2 class="col__title">Mest solgt i Garnly</h2>
-      <p class="svak">Det som selger mest på tvers av alle butikkene, med det dere har på lager nå.</p>
-      <div id="salg-total" class="tabell"></div>
-    </section>
-
-    <section>
       <h2 class="col__title">Mest solgt hos dere</h2>
       <div id="salg-topp" class="tabell"></div>
     </section>
@@ -138,6 +133,28 @@
       <h2 class="col__title">Dette manglet dere</h2>
       <p class="svak">Varer kundene bestilte da dere ikke hadde nok på lager, så ordren gikk til en annen butikk eller til Garnly. Telles fra 17. november 2026.</p>
       <div id="salg-manglet" class="tabell"></div>
+    </section>
+  </main>
+
+  <!-- Innkjøpsråd: hva som er solgt i hele Garnly, når, og hva butikken har lite av (051). Aldri hvem som solgte. -->
+  <main id="visning-innkjop" class="admin" role="tabpanel" aria-labelledby="fane-innkjop" hidden>
+    <div class="filtre" id="innkjop-butikk-felt" hidden>
+      <label class="felt">Butikk <select id="innkjop-butikk"></select></label>
+    </div>
+
+    <section>
+      <h2 class="col__title">Solgt i hele Garnly</h2>
+      <div id="innkjop-uker" class="kort"></div>
+    </section>
+
+    <section>
+      <h2 class="col__title">Bestill gjerne mer av disse</h2>
+      <div id="innkjop-farger" class="tabell"></div>
+    </section>
+
+    <section>
+      <h2 class="col__title">Garnene som selger mest</h2>
+      <div id="innkjop-garn" class="kort garnliste"></div>
     </section>
   </main>
 
