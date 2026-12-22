@@ -140,8 +140,6 @@ const LABELS: Record<Lang, Record<YarnFact, string[]>> = {
   nl: { fiber: ["Vezel"], lopelengde: ["Looplengte"], pinner: ["Naalden"], strikkefasthet: ["Stekenverhouding"], vaskerad: ["Wassen"] },
   sv: { fiber: ["Material"], lopelengde: ["Löplängd"], pinner: ["Stickor"], strikkefasthet: ["Masktäthet"], vaskerad: ["Tvätt"] },
 };
-/** Fransk har mellomrom foran kolon. */
-const tag = (l: string, lang: Lang) => `<strong>${l}${lang === "fr" ? " " : ""}:</strong>`;
 
 /**
  * Legger linjene som mangler inn i faktaavsnittet, i den faste rekkefølgen (fiber, løpelengde, pinne,
@@ -149,21 +147,24 @@ const tag = (l: string, lang: Lang) => `<strong>${l}${lang === "fr" ? " " : ""}:
  */
 export function insertFacts(html: string, values: YarnValues, lang: Lang = "nb"): string {
   const labels = LABELS[lang];
+  // Fransk har mellomrom foran kolon, vanlig eller hardt. Det teksten alt bruker, gjelder.
+  const space = lang !== "fr" ? "" : html.includes("\u00a0:</strong>") ? "\u00a0" : " ";
+  const tag = (l: string) => `<strong>${l}${space}:</strong>`;
   let out = html;
   YARN_FACTS.forEach((fact, i) => {
     const v = values[fact];
-    if (!v || labels[fact].some((l) => out.includes(tag(l, lang)))) return;
-    const linje = `${tag(labels[fact][0], lang)} ${v}`;
+    if (!v || labels[fact].some((l) => out.includes(tag(l)))) return;
+    const linje = `${tag(labels[fact][0])} ${v}`;
     // Foran den første linja som skal stå etter denne …
     for (const senere of YARN_FACTS.slice(i + 1)) {
-      const l = labels[senere].find((x) => out.includes(tag(x, lang)));
+      const l = labels[senere].find((x) => out.includes(tag(x)));
       if (l) {
-        out = out.replace(tag(l, lang), () => `${linje}<br>${tag(l, lang)}`);
+        out = out.replace(tag(l), () => `${linje}<br>${tag(l)}`);
         return;
       }
     }
     // … ellers sist i faktaavsnittet …
-    const start = Math.max(...YARN_FACTS.flatMap((f) => labels[f].map((l) => out.lastIndexOf(tag(l, lang)))));
+    const start = Math.max(...YARN_FACTS.flatMap((f) => labels[f].map((l) => out.lastIndexOf(tag(l)))));
     const slutt = start >= 0 ? out.indexOf("</p>", start) : -1;
     // … eller i et nytt avsnitt når garnet ikke har noen fakta ennå.
     out = slutt >= 0 ? `${out.slice(0, slutt)}<br>${linje}${out.slice(slutt)}` : `${out}<p>${linje}</p>`;

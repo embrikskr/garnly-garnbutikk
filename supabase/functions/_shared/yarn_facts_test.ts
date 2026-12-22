@@ -58,5 +58,9 @@ Deno.test("oversettelsene: egne ord og etiketter på alle språkene", () => {
     insertFacts("<p>A</p><p><strong>Métrage :</strong> 77 m / 50 g</p>", translateValues({ strikkefasthet: "16 m = 10 cm" }, "fr"), "fr"),
     "<p>A</p><p><strong>Métrage :</strong> 77 m / 50 g<br><strong>Échantillon :</strong> 16 m = 10 cm</p>",
   );
+  assertEquals(
+    insertFacts("<p><strong>Entretien\u00a0:</strong> x</p>", { pinner: "4 mm" }, "fr"),
+    "<p><strong>Aiguilles\u00a0:</strong> 4 mm<br><strong>Entretien\u00a0:</strong> x</p>",
+  );
   assertEquals(insertFacts("<p>A</p><p><strong>Pind:</strong> 5 mm</p>", { pinner: "4 mm", vaskerad: "Håndvask" }, "da"), "<p>A</p><p><strong>Pind:</strong> 5 mm<br><strong>Vask:</strong> Håndvask</p>");
 });

@@ -2,12 +2,12 @@
 
 Oppdatert: 2026-12-22
 
-## Garnfakta fra admin (22.12.2026, ikke lagt ut)
+## Garnfakta fra admin (22.12.2026) – LAGT UT
 
 - **`yarn-facts`** leser fiber, løpelengde, pinner, strikkefasthet og vaskeråd på alle aktive garn og fyller det som
   mangler, for admin.garnly.no › Garn og lager › Datahull (Embrik: agenten skal hente og fylle inn automatisk). Bare
   tomme felt, bare verdier med fast form, metafelt og beskrivelse i samme kall. Tilgang som `admin-actions`.
-- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). Må legges ut for hånd før admin får svar.
+- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). `yarn-facts` v1 lagt ut 22.12 (buntet med esbuild uten kommentarer).
 - Oversettelsene (åtte språk) får linjene bare når Shopify-nøkkelen har `read_translations` og `write_translations`.
 
 ## Innkjøpsråd i butikkpanelet (22.12.2026) – LAGT UT
