@@ -1,6 +1,17 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-18
+Oppdatert: 2026-12-22
+
+## Fraktfakturaer og utsending av avregningen (22.12.2026)
+
+- **SQL MÅ KJØRES:** `052_fraktfaktura_og_utsending.sql` (nummer 051 er innkjøpsrådene). Trygg å kjøre flere ganger, ingen
+  DROP, og regneboka og avregningene som finnes, er urørt. Prøvd tre ganger på rad lokalt (`qa/sql/052_*.sql`).
+- Admin leser fraktfakturaene fra Proteria inn i `freight_invoices`. Oppgjøret trekker fortsatt 70 kr per pakke med en gang;
+  `apply_freight_invoice` fører forskjellen til den faktiske frakten som en justering på siste dag i måneden. Bare når en
+  person trykker «Ta med». Gebyrer på fakturaen holdes utenfor.
+- `settlement_statements.mail_*` sier når og til hvem avregningen ble sendt fra admin.garnly.no.
+- Panelet er ikke endret: en justering vises alt i returlista på Oppgjør, med teksten.
+- **4 øre:** SF-2026-02 er 8 156,98 kr her, men Halvor sendte og betalte 8 156,94 kr 25.11. Ikke rettet.
 
 ## Første EU-ordre og fargen i tilbudsmailen (18.12.2026)
 

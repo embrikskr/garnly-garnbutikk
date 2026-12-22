@@ -1,0 +1,15 @@
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth; create schema cron; create schema net; create schema vault; create schema extensions; create schema storage;
+create table auth.users(id uuid primary key, email text);
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}') $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
+create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
+create table cron.job(jobid serial, jobname text unique, schedule text, command text, active bool default true);
+create function cron.schedule(a text,b text,c text) returns bigint language sql as $$ insert into cron.job(jobname,schedule,command) values(a,b,c) on conflict(jobname) do update set schedule=b,command=c returning jobid::bigint $$;
+create function cron.unschedule(a text) returns boolean language sql as $$ delete from cron.job where jobname=a returning true $$;
+create table vault.decrypted_secrets(name text, decrypted_secret text);
+create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as $$ select 1::bigint $$;
+create publication supabase_realtime;
+grant usage on schema public, auth to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;

@@ -46,6 +46,7 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           045 butikk sender til flere land (ship_countries), 046 kundevaluta og kurs,
                           047 oppskriftssalg (fanen «Oppskrifter»), 048 oppskrifter for alle butikker + oversikt per butikk,
                           049 partner_imports (garn fra KreStoffers nettbutikk, §15d)
+                          052 fraktfakturaer og utsending av avregningen (051 er innkjøpsråd),
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)
 panel/                    butikkpanelet (statisk side, Vercel med rot `panel/`).
