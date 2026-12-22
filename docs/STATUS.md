@@ -1,6 +1,14 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-18
+Oppdatert: 2026-12-22
+
+## Garnfakta fra admin (22.12.2026, ikke lagt ut)
+
+- **`yarn-facts`** leser fiber, løpelengde, pinner, strikkefasthet og vaskeråd på alle aktive garn og fyller det som
+  mangler, for admin.garnly.no › Garn og lager › Datahull (Embrik: agenten skal hente og fylle inn automatisk). Bare
+  tomme felt, bare verdier med fast form, metafelt og beskrivelse i samme kall. Tilgang som `admin-actions`.
+- 42 av 179 garn mangler noe (30 er `kun-krestoffer`). Må legges ut for hånd før admin får svar.
+- Oversettelsene (åtte språk) får linjene bare når Shopify-nøkkelen har `read_translations` og `write_translations`.
 
 ## Første EU-ordre og fargen i tilbudsmailen (18.12.2026)
 
