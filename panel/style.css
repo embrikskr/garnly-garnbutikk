@@ -380,7 +380,7 @@ button { font: inherit; }
 .nokkel .svak { margin-left: 8px; }
 /* Tallet står over hver søyle, så det trengs ingen akse. */
 .soyler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
-.soyle { display: grid; gap: 6px; text-align: center; min-width: 0; }
+.soyle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: center; min-width: 0; }
 .soyle__felt { height: 150px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border); }
 .soyle__tall { font-size: 15px; font-weight: 600; line-height: 20px; flex: none; }
 .soyle__strek { height: calc((100% - 22px) * var(--h)); width: 100%; max-width: 44px; background: var(--wine); border-radius: 4px 4px 0 0; flex: none; }
