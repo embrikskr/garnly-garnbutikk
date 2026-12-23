@@ -3,245 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5F0B09">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Garnly">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="icon.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <title>Garnly butikkpanel</title>
 </head>
 <body>
 
-<!-- Innlogging -->
-<section id="login" class="login" hidden>
-  <form id="login-form" class="login__card">
+<section id="login" hidden>
+  <form id="login-form" class="kort">
     <h1>Garnly</h1>
-    <p class="login__sub">Butikkpanel</p>
     <label>E-post
-      <input type="email" name="email" autocomplete="username" required autocapitalize="none" spellcheck="false">
+      <input class="felt" type="email" name="email" autocomplete="username" required autocapitalize="none" spellcheck="false">
     </label>
     <label>Passord
-      <input type="password" name="password" autocomplete="current-password" required>
+      <input class="felt" type="password" name="password" autocomplete="current-password" required>
     </label>
-    <button type="submit" class="btn btn--primary btn--block">Logg inn</button>
-    <p id="login-error" class="login__error" role="alert" hidden></p>
+    <button type="submit" class="knapp stor">Logg inn</button>
+    <p id="login-error" class="feil" role="alert" hidden></p>
   </form>
 </section>
 
-<!-- Panel -->
 <div id="app" hidden>
-  <header class="topbar">
-    <div class="topbar__left">
-      <span class="logo">Garnly</span>
-      <select id="store-switch" class="store-switch" hidden aria-label="Velg butikk"></select>
-      <span id="store-name" class="store-name"></span>
-    </div>
-    <div class="topbar__right">
-      <span id="conn" class="conn" title="Tilkobling">●</span>
-      <button id="sound-toggle" class="btn btn--ghost" aria-pressed="true" title="Lyd av eller på">🔔</button>
-      <button id="innstillinger" class="btn btn--ghost" title="Innstillinger">⚙</button>
-      <button id="logout" class="btn btn--ghost">Logg ut</button>
-    </div>
-  </header>
-
-  <nav class="faner" role="tablist">
-    <button id="fane-aktive" class="fane fane--valgt" role="tab" aria-selected="true" aria-controls="visning-aktive">Aktive ordrer</button>
-    <button id="fane-historikk" class="fane" role="tab" aria-selected="false" aria-controls="visning-historikk">Tidligere ordrer</button>
-    <button id="fane-salg" class="fane" role="tab" aria-selected="false" aria-controls="visning-salg" hidden>Salg</button>
-    <button id="fane-innkjop" class="fane" role="tab" aria-selected="false" aria-controls="visning-innkjop" hidden>Innkjøpsråd</button>
-    <button id="fane-oppgjor" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppgjor" hidden>Oppgjør</button>
-    <button id="fane-oppskrifter" class="fane" role="tab" aria-selected="false" aria-controls="visning-oppskrifter" hidden>Oppskrifter</button>
-    <button id="fane-garnly" class="fane" role="tab" aria-selected="false" aria-controls="visning-garnly" hidden>Garnly</button>
-  </nav>
-
-  <main id="visning-aktive" class="cols" role="tabpanel" aria-labelledby="fane-aktive">
-    <section class="col">
-      <h2 class="col__title">Nye ordrer</h2>
-      <div id="queue" class="cards"></div>
-      <p id="queue-empty" class="empty" hidden>Ingen nye ordrer akkurat nå.<br><span>Panelet varsler av seg selv når det kommer en.</span></p>
-    </section>
-
-    <section class="col">
-      <h2 class="col__title">Til pakking</h2>
-      <div id="assigned" class="cards"></div>
-      <p id="assigned-empty" class="empty" hidden>Ingenting venter på pakking.</p>
-    </section>
-  </main>
-
-  <main id="visning-historikk" class="historikk" role="tabpanel" aria-labelledby="fane-historikk" hidden>
-    <div class="historikk__sok">
-      <input id="sok" type="search" placeholder="Søk på ordrenummer eller kundenavn" aria-label="Søk i tidligere ordrer" autocapitalize="none" spellcheck="false">
-      <span id="historikk-periode" class="historikk__periode">Siste 30 dager</span>
-    </div>
-    <div id="historikk" class="cards"></div>
-    <p id="historikk-empty" class="empty" hidden>Ingen tidligere ordrer i perioden.</p>
-    <button id="vis-flere" class="btn btn--secondary btn--block" hidden>Vis flere</button>
-  </main>
-  <main id="visning-garnly" class="admin" role="tabpanel" aria-labelledby="fane-garnly" hidden>
-    <div id="admin-tall" class="tall"></div>
-
-    <section>
-      <h2 class="col__title">Trenger handling</h2>
-      <div id="admin-handling" class="cards"></div>
-      <p id="admin-handling-tom" class="empty" hidden>Ingenting venter på Garnly akkurat nå.</p>
-    </section>
-
-    <section>
-      <h2 class="col__title">Synkstatus</h2>
-      <div id="admin-synk" class="cards"></div>
-    </section>
-
-    <section>
-      <h2 class="col__title">Alle ordrer</h2>
-      <div class="filtre">
-        <label class="felt">Butikk <select id="filter-butikk"><option value="">Alle</option></select></label>
-        <label class="felt">Status <select id="filter-status"><option value="">Alle</option></select></label>
-        <label class="bryter bryter--inline">
-          <input type="checkbox" id="filter-test">
-          <span><b>Vis testordrer</b></span>
-        </label>
-      </div>
-      <div id="admin-ordrer" class="tabell"></div>
-      <p id="admin-ordrer-tom" class="empty" hidden>Ingen ordrer i utvalget.</p>
-    </section>
-  </main>
-
-  <!-- Salg: hva som selger, og hva butikken gikk glipp av. Garnly velger butikk. -->
-  <main id="visning-salg" class="admin" role="tabpanel" aria-labelledby="fane-salg" hidden>
-    <div class="filtre">
-      <label class="felt" id="salg-butikk-felt" hidden>Butikk <select id="salg-butikk"></select></label>
-      <label class="felt">Periode
-        <select id="salg-periode">
-          <option value="7">Siste 7 dager</option>
-          <option value="30" selected>Siste 30 dager</option>
-          <option value="90">Siste 90 dager</option>
-        </select>
-      </label>
-    </div>
-
-    <section>
-      <h2 class="col__title">Mest solgt hos dere</h2>
-      <div id="salg-topp" class="tabell"></div>
-    </section>
-
-    <section>
-      <h2 class="col__title">Dette manglet dere</h2>
-      <p class="svak">Varer kundene bestilte da dere ikke hadde nok på lager, så ordren gikk til en annen butikk eller til Garnly. Telles fra 17. november 2026.</p>
-      <div id="salg-manglet" class="tabell"></div>
-    </section>
-  </main>
-
-  <!-- Innkjøpsråd: hva som er solgt i hele Garnly, når, og hva butikken har lite av (051). Aldri hvem som solgte. -->
-  <main id="visning-innkjop" class="admin" role="tabpanel" aria-labelledby="fane-innkjop" hidden>
-    <div class="filtre" id="innkjop-butikk-felt" hidden>
-      <label class="felt">Butikk <select id="innkjop-butikk"></select></label>
-    </div>
-
-    <section>
-      <h2 class="col__title">Solgt i hele Garnly</h2>
-      <div id="innkjop-uker" class="kort"></div>
-    </section>
-
-    <section>
-      <h2 class="col__title">Bestill gjerne mer av disse</h2>
-      <div id="innkjop-farger" class="tabell"></div>
-    </section>
-
-    <section>
-      <h2 class="col__title">Garnene som selger mest</h2>
-      <div id="innkjop-garn" class="kort garnliste"></div>
-    </section>
-  </main>
-
-  <!-- Oppgjør: én periode om gangen (1.–15. og 16.–siste). Tallene kommer ferdig regnet fra databasen (040). -->
-  <main id="visning-oppgjor" class="admin" role="tabpanel" aria-labelledby="fane-oppgjor" hidden>
-    <div class="filtre">
-      <label class="felt" id="oppgjor-butikk-felt" hidden>Butikk <select id="oppgjor-butikk"></select></label>
-    </div>
-    <div class="maaned">
-      <button id="oppgjor-forrige" class="btn btn--secondary" aria-label="Forrige periode">‹ Forrige</button>
-      <h2 id="oppgjor-maaned" class="maaned__navn"></h2>
-      <button id="oppgjor-neste" class="btn btn--secondary" aria-label="Neste periode">Neste ›</button>
-    </div>
-    <div id="oppgjor-sum" class="tall"></div>
-    <div id="oppgjor-status" class="maaned__status"></div>
-
-    <section>
-      <h2 class="col__title">Ordrer sendt i perioden</h2>
-      <div id="oppgjor-linjer" class="tabell"></div>
-      <p class="svak">Beløpene er uten merverdiavgift. Grunnlaget er varesalg og fraktinntekt, minus fraktkostnad (avtalens sats per pakke) og det faktiske betalingsgebyret for ordren. Butikken får 90 % av grunnlaget og Garnly 10 %. Butikkens andel får merverdiavgift oppå, og returer i perioden trekkes fra. Eksempel: varer for 973 kr og frakt 79 kr gir 778,40 + 63,20 − 70,00 − 21,99 = 749,61 kr i grunnlag, og 674,65 kr til butikken før mva.</p>
-      <p class="svak">En ordre teller i perioden den ble sendt. Salg sendt 1.–15. avregnes innen den 20. og utbetales innen den 25. Salg sendt 16.–siste avregnes innen den 5. og utbetales innen den 10. måneden etter. Testordrer telles ikke.</p>
-    </section>
-  </main>
-
-  <!-- Oppskrifter: butikker som selger oppskrifter fra en utgiver (stores.pattern_publishers) fører
-       hvor mange de selger. Bare telling, ingen beløp (047). -->
-  <main id="visning-oppskrifter" class="admin" role="tabpanel" aria-labelledby="fane-oppskrifter" hidden>
-    <div class="maaned">
-      <button id="oppskrift-forrige" class="btn btn--secondary" aria-label="Forrige måned">‹ Forrige</button>
-      <h2 id="oppskrift-maaned" class="maaned__navn"></h2>
-      <button id="oppskrift-neste" class="btn btn--secondary" aria-label="Neste måned">Neste ›</button>
-    </div>
-    <div id="oppskrift-sum" class="tall"></div>
-    <div class="oppskrift-sok">
-      <input id="oppskrift-sok" type="search" placeholder="Søk etter oppskrift" aria-label="Søk etter oppskrift" autocapitalize="none" spellcheck="false">
-    </div>
-    <div id="oppskrift-liste" class="oppskrifter"></div>
-    <p class="svak" id="oppskrift-hjelp"></p>
-  </main>
-
+  <nav id="meny" aria-label="Meny"></nav>
+  <div id="side">
+    <header id="topp">
+      <strong id="butikknavn"></strong>
+      <select id="butikkvalg" class="felt" aria-label="Velg butikk" hidden></select>
+      <span id="tilkobling" role="status" hidden>Treg tilkobling. Nye ordrer kan komme 30 sekunder senere.</span>
+      <button id="innstillinger" class="rund" aria-label="Innstillinger"></button>
+    </header>
+    <main id="visning" tabindex="-1"></main>
+  </div>
 </div>
 
-<!-- Gi en eskalert ordre til en butikk -->
-<dialog id="gi-dialog" class="detalj">
-  <h2 class="detalj__tittel">Gi ordren til en butikk</h2>
-  <p id="gi-ordre" class="hjelp"></p>
-  <label class="felt">Butikk
-    <select id="gi-butikk"></select>
-  </label>
-  <p class="hjelp">
-    Tilbudet sendes selv om lageret vårt viser 0 – butikken kan ha bestilt inn, eller ha noe
-    kassa ikke teller. Avslår de, går ordren videre i køen som vanlig.
-  </p>
-  <div class="card__actions">
-    <button id="gi-send" class="btn btn--primary">Send tilbud</button>
-    <button id="gi-lukk" class="btn btn--secondary">Avbryt</button>
-  </div>
-</dialog>
-
-
-<!-- Butikkens innstillinger -->
-<dialog id="innstillinger-dialog" class="detalj">
-  <h2 class="detalj__tittel">Innstillinger</h2>
-  <label class="bryter">
-    <input type="checkbox" id="auto-godkjenn">
-    <span>
-      <b>Godta nye ordrer automatisk</b>
-      <span class="hjelp">
-        Ordrer dere får tilbud om blir deres med en gang, uten at noen trykker Godta.
-        Lageret sjekkes fortsatt mot kassa først.
-        <b>Dere kan ikke avslå etterpå</b> – går dere tom, må dere ta kontakt med Garnly.
-      </span>
-    </span>
-  </label>
-  <div class="card__actions">
-    <button id="innstillinger-lagre" class="btn btn--primary">Lagre</button>
-    <button id="innstillinger-lukk" class="btn btn--secondary">Lukk</button>
-  </div>
-</dialog>
-
-<!-- Detaljer om én tidligere ordre -->
-<dialog id="ordre-detalj" class="detalj">
-  <div id="detalj-innhold"></div>
-  <button id="detalj-lukk" class="btn btn--secondary btn--block">Lukk</button>
-</dialog>
-
-<div id="toast" class="toast" hidden></div>
+<dialog id="ark" aria-label="Detaljer"></dialog>
+<div id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>

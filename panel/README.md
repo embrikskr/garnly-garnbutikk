@@ -5,10 +5,12 @@ sanntid, og de svarer med Godta eller Avslå. Ingen e-post per ordre.
 
 ## Hvordan det henger sammen
 
+- `felles.js` har det alle sidene deler, `app.js` innlogging, meny og sanntid, og hver side sin egen fil
+  (`ordrer.js`, `garn.js`, `oppskrifter.js`, `oppgjor.js`, `garnly.js`).
 - Leser direkte fra Supabase med anon-nøkkelen. RLS og `store_users` gjør at en
   innlogget bruker bare ser sin egen butikks tilbud (`004_store_panel.sql`).
 - Sanntid via `postgres_changes` på `offers`. Faller den ut, henter panelet på nytt
-  hvert 30. sekund uansett, og viser en rød prikk i toppen.
+  hvert 30. sekund uansett, og sier fra i toppen.
 - Godta og avslå går til Edge Function `offer-respond` med brukerens JWT.
   All logikk (live lagersjekk mot kassa, flytting av fulfillment order i Shopify,
   slipp av hold, fraktbooking) skjer på serveren. Panelet er bare skallet.
