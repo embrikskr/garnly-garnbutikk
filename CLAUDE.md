@@ -54,6 +54,7 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           049 partner_imports (garn fra KreStoffers nettbutikk, §15d)
                           052 fraktfakturaer og utsending av avregningen (051 er innkjøpsråd),
                           053 fraktfakturaene føres av seg selv fra desember 2026,
+                          054 angrefunksjonen (withdrawals)
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
                           051 innkjøpsråd til butikkene (fanen «Innkjøpsråd»)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)
@@ -107,6 +108,7 @@ supabase/functions/
   shopify-install/        Garnly-appen: installasjon og innlogging i partnerbutikkens egen Shopify
   admin-actions/          Garnly-admin: gi ordren til en butikk, prøv ruting på nytt (admin-JWT)
   store-yarn/             panelets «Garn og plagg», bildene av garnet og oppskriftene (bruker-JWT, bare lesing)
+  angre/                  åpent mottak for angreskjemaet i nettbutikken → withdrawals + kvittering (`_shared/withdrawal.ts`)
   yarn-facts/             admin.garnly.no: garnfakta som mangler i Shopify, les og fyll tomme felt (_shared/yarn_facts.ts)
   ops-digest/             daglig cron kl. 08: e-post hvis noe står i «Trenger handling» (også feilede sendinger)
 scripts/                  set-barcodes.ts, import-products.ts, backfill-store-inventory.ts, enable-tracking.ts
