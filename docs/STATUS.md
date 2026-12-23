@@ -2,6 +2,17 @@
 
 Oppdatert: 2026-12-23
 
+## Angreknapp for kunder i EU (23.12.2026) – UTKAST, IKKE PUBLISERT
+- Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
+  med dato og klokkeslett. Ni språk (`_shared/withdrawal_texts.ts`). Teksten er et utkast til rådgiver har godkjent den.
+- 054 er kjørt. Edge Function `angre` er IKKE lagt ut (venter på ja fra Embrik).
+- Siden ligger i et upublisert tema, «Garnly 2026 – angreknapp (utkast 24.12)» (169207300156): `sections/garnly-angre`,
+  `blocks/garnly-angre-link` i bunnen og `garnly.angre` i språkfilene (skrives av `scripts/angre-locales.ts`).
+- Ved publisering: lag siden «angre» i Shopify med malen `page.angre`, overfør temafilene til temaet som er ute da, og legg
+  lenken i ordrebekreftelsen (Settings › Notifications; kan ikke gjøres fra API-et).
+- Åpent hos Halvor: hvem som er selger i EU, hvordan KreStoffer skal få beskjed (nå bare support@garnly.no), og vilkårene.
+- Saken vises i admin.garnly.no › Garnbutikk › Ordrer (garnlyno).
+
 ## Nytt butikkpanel (23.12.2026)
 
 - Hele panelet er tegnet på nytt etter Embriks utkast: Ordrer, Garn og plagg, Oppskrifter og Oppgjør, med ekte bilder av

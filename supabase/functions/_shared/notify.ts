@@ -5,16 +5,18 @@
  */
 import type { LineItem, StoreRow } from "./types.ts";
 
-export async function sendEmail(to: string, subject: string, html: string, text?: string) {
+/** true når Resend tok imot e-posten. */
+export async function sendEmail(to: string, subject: string, html: string, text?: string, replyTo?: string): Promise<boolean> {
   const key = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("NOTIFY_FROM") ?? "Garnly <ordre@garnly.no>";
-  if (!key) { console.log(`[email→${to}] ${subject}\n${text ?? html}`); return; }
+  if (!key) { console.log(`[email→${to}] ${subject}\n${text ?? html}`); return false; }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject, html, text }),
+    body: JSON.stringify({ from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!res.ok) console.error("Resend feilet:", res.status, await res.text());
+  return res.ok;
 }
 
 export async function sendSms(to: string, body: string) {
@@ -67,7 +69,7 @@ export async function notifyStoreOffer(store: StoreRow, orderName: string, items
     return;
   }
 
-  const tasks: Promise<void>[] = [];
+  const tasks: Promise<unknown>[] = [];
   if ((store.notify_channel === "email" || store.notify_channel === "both") && store.contact_email) tasks.push(sendEmail(store.contact_email, subject, htmlBody, text));
   if ((store.notify_channel === "sms" || store.notify_channel === "both") && store.contact_phone) {
     tasks.push(sendSms(store.contact_phone, `Garnly-ordre ${orderName}: ${lines.join(", ")}. Svar innen ${deadlineStr}. Godta: ${links.accept}`));
