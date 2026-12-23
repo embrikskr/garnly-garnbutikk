@@ -5,7 +5,7 @@ Oppdatert: 2026-12-23
 ## Angreknapp for kunder i EU (23.12.2026) – UTKAST, IKKE PUBLISERT
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
   med dato og klokkeslett. Ni språk (`_shared/withdrawal_texts.ts`). Teksten er et utkast til rådgiver har godkjent den.
-- 054 er kjørt. Edge Function `angre` er IKKE lagt ut (venter på ja fra Embrik).
+- 054 er kjørt, og Edge Function `angre` er lagt ut 23.12 (muntlig ja fra Embrik).
 - Siden ligger i et upublisert tema, «Garnly 2026 – angreknapp (utkast 24.12)» (169207300156): `sections/garnly-angre`,
   `blocks/garnly-angre-link` i bunnen og `garnly.angre` i språkfilene (skrives av `scripts/angre-locales.ts`).
 - Ved publisering: lag siden «angre» i Shopify med malen `page.angre`, overfør temafilene til temaet som er ute da, og legg

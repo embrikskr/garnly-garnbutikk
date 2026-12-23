@@ -71,7 +71,7 @@ export function kundeserviceBeskjed(a: Angring, mottatt: Date, ordrenavn: string
     text: [
       ordrenavn ? `Kunden har angret ${a.hele ? "hele ordren" : "noen av varene"} i ${ordrenavn}.` : "Vi fant ingen ordre med dette nummeret og denne e-posten. Finn riktig ordre.",
       "", `Mottatt: ${tidspunkt(mottatt, "nb")}`, `Navn: ${a.navn}`, `Ordrenummer: ${a.ordre}`, `E-post: ${a.epost}`, `Angrer: ${a.hele ? "hele ordren" : a.varer}`, `Nettsted: ${a.domene || "ukjent"} (${a.sprak})`,
-      "", "Kunden har fått kvittering. Ingen penger er betalt tilbake.", "Saken: https://admin.garnly.no/admin/garnbutikk/ordrer",
+      "", "Ingen penger er betalt tilbake.", "Saken: https://admin.garnly.no/admin/garnbutikk/ordrer",
     ].join("\n"),
   };
 }
