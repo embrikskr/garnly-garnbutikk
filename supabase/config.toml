@@ -28,3 +28,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.settlement-fees]
 verify_jwt = false
+[functions.store-yarn]
+verify_jwt = false

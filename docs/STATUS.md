@@ -1,6 +1,19 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-22
+Oppdatert: 2026-12-23
+
+## Nytt butikkpanel (23.12.2026)
+
+- Hele panelet er tegnet på nytt etter Embriks utkast: Ordrer, Garn og plagg, Oppskrifter og Oppgjør, med ekte bilder av
+  garnet også på ordrene, og «Garnly» for admin. Ingen SQL. Serveren for ordre, frakt, lager og oppgjør er ikke rørt.
+- Ny Edge Function `store-yarn` er lagt ut (buntet med esbuild). Prøvd fra databasen med ekte data for alle tre butikkene:
+  oversikt, lager, 250 av 250 tilfeldige fargebilder, oppskriftsforsidene.
+- Prøvd i Chromium på nettbrett og telefon mot en etterlignet server: godta og avslå, pakking med etikett og sending, feil og
+  nytt forsøk, kansellert mens den pakkes, kassauttrekk, søk, KreStoffer (DKK, egen Shopify), Garnly-fanen, innlogging og
+  nettbrudd. **Ikke prøvd:** innlogget som en ekte butikk, og en ekte etikett eller sending fra det nye panelet.
+- `INNLEGG` i `yarn_sales.ts` er antall innlegg i appen per plagg 23.12.2026. Det brukes bare når en ordre passer like godt til
+  flere plagg. Et nytt plagg som selger godt i samme farge og mengde som et gammelt, bør legges inn der.
+- Tilbake til det gamle panelet: `git revert` av flettingen. `store-yarn` kan stå.
 
 ## Fraktfakturaer og utsending av avregningen (22.12.2026)
 

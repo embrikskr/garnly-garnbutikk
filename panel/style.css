@@ -1,410 +1,125 @@
-/* Garnly butikkpanel. Bygget for et nettbrett som står på pakkebordet:
-   store trykkflater, høy kontrast, ingenting som krever presisjon. */
+/* Garnly butikkpanel. Bygget for et nettbrett ved pakkebordet: bilder av garnet, store trykkflater, lite tekst. */
+:root{color-scheme:light;--vin:#5f0b09;--vin2:#7a1f1c;--flate:#f8f1eb;--kort:#fff;--blekk:#241c19;--svak:#6f635c;--strek:#e8ddd2;--ok:#2f6b3e;--okbg:#e5efe5;--gul:#85560a;--gulbg:#f9ecd0;--rod:#9c1f1c;--rodbg:#f8e1dd}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--flate);color:var(--blekk);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+#app{display:grid;grid-template-columns:212px minmax(0,1fr)}
+h1,h2,h3,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}i{font-style:normal}
+h1{font:500 36px/1.1 "Playfair Display",Georgia,serif}h2{font:500 23px/1.2 "Playfair Display",Georgia,serif}h3{font-size:16px;font-weight:600}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--vin);outline-offset:2px}main:focus{outline:0}
+small,.svak{font-size:14px;color:var(--svak)}strong{font-weight:600}.tall{font-variant-numeric:tabular-nums}img{display:block;object-fit:cover}
+.ikon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-:root {
-  --cream: #F7F2EA;
-  --cream-2: #EFE7DA;
-  --card: #FFFFFF;
-  --ink: #2A2522;
-  --ink-soft: #6B625B;
-  --wine: #5F0B09;
-  --wine-hover: #7A2236;
-  --border: #E4D9C7;
-  --green: #2F6B3E;
-  --amber: #A66A00;
-  --red: #A32020;
-  --radius: 18px;
-  --shadow: 0 1px 3px rgba(42, 37, 34, .08), 0 8px 24px rgba(42, 37, 34, .05);
-}
+#meny{position:sticky;top:0;height:100vh;height:100dvh;background:#fff;border-right:1px solid var(--strek);display:flex;flex-direction:column;gap:2px;padding:26px 14px}
+#meny b{font:600 27px/1 "Playfair Display",Georgia,serif;color:var(--vin);padding:0 12px 24px}
+#meny button{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 12px;border-radius:12px;font-weight:500;color:var(--svak)}
+#meny button:hover{background:var(--flate)}#meny button.paa{background:var(--flate);color:var(--vin);font-weight:600}
+.teller{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--vin);color:#fff;font-size:13px;font-weight:600;line-height:24px;text-align:center}
+#topp{display:flex;align-items:center;min-height:64px;gap:12px;padding:20px 36px 0;max-width:1200px;margin:auto}#butikknavn{flex:none}#butikkvalg{width:auto;font-weight:600}#tilkobling{font-size:14px;color:var(--gul)}
+.rund{width:44px;height:44px;border-radius:50%;margin-left:auto;display:grid;place-items:center;align-self:center}.rund:hover{background:#fff}
+main{padding:8px 36px 72px;max-width:1200px;margin:auto;display:grid;gap:22px;align-content:start}
 
-* { box-sizing: border-box; }
+.knapp{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:12px;font-weight:600;background:var(--vin);color:#fff;text-align:center}
+.knapp:hover{background:var(--vin2)}.knapp.lys{background:#fff;color:var(--blekk);box-shadow:inset 0 0 0 1px #c9bbae}.knapp.lys:hover{background:var(--flate)}
+.knapp:disabled{background:#e9dfd6;color:var(--svak);pointer-events:none}.knapp.stor{min-height:60px;font-size:18px;width:100%}
+.kort{background:var(--kort);border:1px solid var(--strek);border-radius:16px;padding:20px}
+.merke{display:inline-flex;align-items:center;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:600;background:#efe7de;white-space:nowrap}
+.merke.ok{background:var(--okbg);color:var(--ok)}.merke.gul{background:var(--gulbg);color:var(--gul)}.merke.rod{background:var(--rodbg);color:var(--rod)}
+.valg{display:flex;flex-wrap:wrap;gap:8px}.valg button{min-height:44px;padding:0 16px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px var(--strek);font-weight:500;font-size:15px}.valg button.paa{background:var(--blekk);color:#fff}
+.felt{width:100%;min-height:50px;padding:0 16px;border:1px solid var(--strek);border-radius:12px;background:#fff}
+.foto{width:64px;height:64px;border-radius:12px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;background:#eee3d8}.foto.stor{width:128px;height:128px;border-radius:14px}
+.foto>b{font:500 24px/1 "Playfair Display",Georgia,serif;color:#a08d7e}.foto img{position:absolute;inset:0;width:100%;height:100%}.ubilde{display:block;background:#eee3d8}
+.linje{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 
-/* hidden-attributtet får bare display:none fra nettleserens eget stilsett, som taper
-   mot en hvilken som helst klasseregel. .login setter display:grid, så innloggings-
-   kortet ble liggende over panelet etter vellykket innlogging: det så ut som om
-   ingenting skjedde. Denne regelen gjør el.hidden = true til å bety noe overalt. */
-[hidden] { display: none !important; }
+/* ordrer */
+.steg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid var(--strek);border-radius:16px;overflow:hidden}
+.steg button{display:flex;align-items:center;gap:12px;min-height:68px;padding:0 22px;font-weight:500;color:var(--svak);border-bottom:3px solid transparent}.steg button+button{border-left:1px solid var(--strek)}
+.steg b{margin-left:auto;font-size:26px;font-weight:600;color:var(--blekk)}.steg .paa{color:var(--vin);border-bottom-color:var(--vin);font-weight:600}.steg .paa b{color:var(--vin)}
+.ordrer{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:18px}
+.ordre{display:flex;flex-direction:column;gap:16px}.ordre .hode{display:flex;justify-content:space-between;align-items:center}.ordre .hode b{font-size:20px;font-weight:600}
+.linjer{display:grid;gap:12px;flex:1;align-content:start}.linjer li{display:flex;align-items:center;gap:16px}.linjer .foto{width:92px;height:92px}.linjer li>span:not(.foto){flex:1}.linjer strong,.linjer small,.rad small{display:block}
+.linjer strong{font-size:17px;line-height:1.3}b.n{font-size:28px;font-weight:600;line-height:1;text-align:center;flex:none}b.n small{font-size:13px;font-weight:400;margin-top:4px;display:block}
+.to{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tom{display:grid;justify-items:center;gap:12px;padding:36px 20px;text-align:center}.stemning{width:min(420px,100%);height:220px;border-radius:14px}
+.ferdig{width:84px;height:84px;border-radius:50%;background:var(--okbg);color:var(--ok);display:grid;place-items:center}.ferdig .ikon{width:44px;height:44px}
+.rader{padding:4px 20px}.rad{display:flex;align-items:center;gap:16px;width:100%;padding:14px 0;border-bottom:1px solid var(--strek)}.rad:last-child{border:0}.rad>div{flex:1;overflow-wrap:anywhere}
 
-html, body {
-  margin: 0;
-  background: var(--cream);
-  color: var(--ink);
-  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  -webkit-text-size-adjust: 100%;
-}
+/* ark */
+dialog{border:0;padding:0;color:inherit;background:var(--flate);border-radius:20px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:rgba(36,20,16,.5)}
+.arkhode{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 16px 14px 24px;background:#fff;border-bottom:1px solid var(--strek)}.arkhode h2{flex:1}
+.lukk{width:44px;height:44px;border-radius:50%;font-size:26px;line-height:1;text-align:center}.lukk:hover{background:var(--flate)}
+.ark{padding:24px;display:grid;gap:18px}.ark h1{font-size:30px}
+.spor{display:flex;gap:5px}.spor i{width:34px;height:4px;border-radius:4px;background:#e2d6ca}.spor i.paa{background:var(--vin)}
+.plukk{display:grid;gap:12px}.plukk button{display:flex;align-items:center;gap:18px;width:100%;padding:14px;background:#fff;border:1px solid var(--strek);border-radius:18px}.plukk div{flex:1;display:grid;gap:2px}.plukk strong{font-size:20px;line-height:1.2}.plukk .n{font-size:38px}
+.hake{width:44px;height:44px;border-radius:50%;border:1.5px solid #c9bbae;flex:none;display:grid;place-items:center;color:transparent;margin:0 6px}
+.plukk [aria-pressed=true]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}[aria-pressed=true] .hake{background:var(--ok);border-color:var(--ok);color:#fff}
+.etikett{background:#fff;border:1px solid var(--strek);border-radius:6px;padding:22px 26px;display:grid;gap:6px;width:min(400px,100%);justify-self:center;box-shadow:0 8px 22px rgba(60,30,20,.09)}.etikett strong{font-size:22px}
 
-button { font: inherit; }
 
-/* ---------------------------------------------------------------- knapper */
-.btn {
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 14px 20px;
-  cursor: pointer;
-  font-weight: 600;
-  min-height: 52px;
-  transition: background .12s ease, opacity .12s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.btn:active { transform: translateY(1px); }
-.btn[disabled] { opacity: .5; pointer-events: none; }
-.btn--primary { background: var(--wine); color: var(--cream); }
-.btn--primary:hover { background: var(--wine-hover); }
-.btn--secondary { background: transparent; color: var(--ink); border-color: var(--ink); }
-.btn--secondary:hover { background: var(--cream-2); }
-.btn--ghost { background: transparent; color: var(--ink-soft); border-color: transparent; min-height: 40px; padding: 8px 12px; }
-.btn--ghost:hover { background: var(--cream-2); }
-.btn--block { width: 100%; }
-.btn--sm { min-height: 40px; padding: 8px 16px; font-size: 15px; }
+/* strikk dette */
+.maaler{height:8px;border-radius:8px;background:#eee5dc;overflow:hidden}.maaler i{display:block;height:100%;background:var(--vin);border-radius:8px}
+.plaggene{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 20px}
+.plagg{display:grid;gap:2px;align-content:start;padding:0;border-radius:14px}.plagg .bilde{position:relative;margin-bottom:10px;border-radius:14px;overflow:hidden}.plagg .bilde img,.plagg .ubilde{width:100%;aspect-ratio:4/5;transition:transform .3s}.plagg:hover .bilde img{transform:scale(1.03)}
+.plagg .merke{position:absolute;left:12px;top:12px}.plagg strong{font:500 20px/1.2 "Playfair Display",Georgia,serif}
+.prikker{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prikker>span{position:relative}.foto.prikk{width:28px;height:28px;border-radius:50%}.prikk>b{font-size:13px}.uten .foto{opacity:.45}.uten::after{content:"";position:absolute;inset:13px -1px auto;height:2px;background:var(--rod);transform:rotate(-45deg)}
+.plaggfoto{object-fit:cover;width:100%;height:280px;object-position:50% 30%;border-radius:14px}
+.valgkort{display:grid;gap:14px}.valgkort .hode{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.behov{width:100%;padding:0;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px 16px;align-items:center}.behov .foto{grid-row:span 2}.behov strong{font-weight:500;align-self:end}.behov b{font-weight:600;font-size:15px}.behov .maaler{grid-column:2/4;align-self:start}.behov .maaler i{background:var(--ok)}.mangler .maaler i{background:#c9842a}
 
-/* ---------------------------------------------------------------- login */
-.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
-.login__card {
-  background: var(--card); border-radius: 24px; box-shadow: var(--shadow);
-  padding: 40px; width: min(420px, 100%); display: grid; gap: 16px;
-}
-.login__card h1 { margin: 0; color: var(--wine); font-size: 30px; letter-spacing: -.01em; }
-.login__sub { margin: -12px 0 8px; color: var(--ink-soft); }
-.login__card label { display: grid; gap: 6px; font-size: 15px; color: var(--ink-soft); }
-.login__card input {
-  font: inherit; padding: 14px; border: 1px solid var(--border); border-radius: 12px;
-  background: #FBF8F3; color: var(--ink); min-height: 52px;
-}
-.login__card input:focus { outline: 2px solid var(--wine); outline-offset: 1px; }
-.login__error { margin: 0; color: var(--red); font-size: 15px; }
+/* innkjøpsråd */
+.selger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:-8px}.selger article{display:grid;grid-template-columns:42% minmax(0,1fr);gap:18px;padding:0;overflow:hidden}.selger article>div{padding:18px 16px 18px 0}
+.pbilde{position:relative;padding:0}.pbilde img,.pbilde .ubilde{position:absolute;inset:0;width:100%;height:100%}.selger article{min-height:260px}.plass{position:absolute;left:12px;top:12px;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--vin);font-weight:700;display:grid;place-items:center}
+.selger strong{font:500 23px/1.15 "Playfair Display",Georgia,serif}.selger p{color:var(--svak);margin:2px 0 14px}.selger ul{display:grid;gap:8px;margin-top:8px}.selger li button{display:flex;align-items:center;gap:12px;width:100%;padding:0}.selger li .foto{width:54px;height:54px;border-radius:10px}.selger li b{font-weight:600;font-size:15px;display:block;line-height:1.25}
+.farge:hover strong{color:var(--vin)}.foto.mellom{width:84px;height:84px}.rad .merke{margin-top:6px}
+#lager{display:grid;gap:26px}.fliser{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin-top:12px}.fliser button{position:relative;padding:0;display:grid;gap:7px;align-content:start}.fliser .foto{width:100%;height:auto;aspect-ratio:1}.fliser button>b{position:absolute;right:8px;top:8px;min-width:34px;height:30px;padding:0 8px;border-radius:9px;background:#fff;font-weight:600;line-height:30px;text-align:center}.fliser .tomt .foto{opacity:.4}.fliser .tomt>b{background:var(--rod);color:#fff}
+.forkl{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--svak);padding:14px 0 6px}.forkl i{display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:7px}
+.s{background:var(--vin)}.h{background:#d3b9a6}
+.mot{flex:0 1 300px;display:grid;gap:5px}.mot>span{display:flex;align-items:center;gap:8px}.mot i{height:9px;border-radius:5px;min-width:3px;flex:none;max-width:calc(100% - 34px)}.mot b{font-size:14px;font-weight:600;line-height:1}
+.soyler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin-top:16px}.soyler div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-height:172px}.soyler i{width:100%;max-width:58px;border-radius:5px 5px 0 0;background:var(--vin)}.soyler b{font-size:15px;font-weight:600}.soyler small{font-size:13px;text-align:center}
+.scene{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}.foto.fargefoto{width:100%;height:auto;aspect-ratio:1;border-radius:14px}.fargefoto>b{font-size:60px}.fakta p{padding:10px 0;border-bottom:1px solid var(--strek);display:flex;gap:14px;align-items:baseline}.fakta p:last-child{border:0}.fakta b{font-size:28px;font-weight:600;width:1.6em;flex:none}
+.smaa{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;margin-top:12px}.smaa img,.smaa .ubilde{width:100%;aspect-ratio:4/5;border-radius:10px;margin-bottom:8px}.smaa strong,.smaa small{display:block}
 
-/* ---------------------------------------------------------------- topbar */
-.topbar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
-  background: var(--wine); color: var(--cream);
-}
-.topbar__left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.logo { font-weight: 700; letter-spacing: .02em; }
-.store-name { opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.store-switch {
-  font: inherit; background: rgba(255,255,255,.12); color: var(--cream);
-  border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 6px 10px;
-}
-.topbar__right { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.topbar__right .btn--ghost { color: var(--cream); }
-.topbar__right .btn--ghost:hover { background: rgba(255,255,255,.12); }
-.conn { font-size: 12px; color: #7BD88F; margin-right: 4px; }
-.conn[data-state="down"] { color: #FFB3B3; }
+/* oppskrifter */
+.opp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}.opp .kort{display:flex;align-items:center;gap:14px;padding:12px}.opp img,.opp .ubilde{width:72px;height:88px;border-radius:10px;flex:none}.opp .kort>div{flex:1}.opp .n{font-size:26px;font-weight:600;width:1.4em;text-align:center}
+.pluss{width:62px;height:52px;border-radius:12px;background:var(--vin);color:#fff;font-size:18px;font-weight:600;text-align:center}.minus{width:44px;height:52px;border-radius:12px;font-size:22px;box-shadow:inset 0 0 0 1px var(--strek);text-align:center}.minus:disabled{opacity:.35}
 
-/* ---------------------------------------------------------------- layout */
-.cols {
-  display: grid; gap: 24px; padding: 24px max(16px, env(safe-area-inset-left)) 64px;
-  grid-template-columns: 1fr;
-  max-width: 1500px; margin: 0 auto;
-}
-@media (min-width: 900px) { .cols { grid-template-columns: 1.15fr .85fr; } }
+/* oppgjør */
+.gull{background:var(--vin);color:#fff;border-radius:16px;padding:28px 30px}.gull>span:first-child{display:block}.gull b{display:block;font:500 clamp(36px,6vw,54px)/1.1 "Playfair Display",Georgia,serif;margin:4px 0 12px}
+.vei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.vei li{text-align:center;position:relative;padding-top:32px;font-weight:600}.vei small{display:block;font-weight:400}
+.vei li::before{content:"";position:absolute;top:4px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:2px solid #c9bbae;z-index:1}.vei li+li::after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#ded3c5}.vei .paa::before{background:var(--ok);border-color:var(--ok)}.vei .paa::after{background:var(--ok)!important}
+.regn{display:grid}.regn li{display:grid;grid-template-columns:240px minmax(0,1fr) 140px;gap:14px;align-items:center;padding:9px 0}.regn i{display:block;height:9px;border-radius:5px;background:#c98d84}.regn .trekk i{background:#d8cbbd}.regn .sum{font-weight:600;border-top:1px solid var(--blekk);margin-top:6px;padding-top:14px}.regn .sum i{background:var(--vin)}.regn span:last-child{text-align:right;white-space:nowrap}
+.regnlinje{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--strek)}.regnlinje.sum{font-weight:600;border:0}
+.bryter{display:flex;align-items:center;gap:16px;width:100%;padding:18px;background:#fff;border:1px solid var(--strek);border-radius:14px}.bryter span{flex:1}.bryter small{display:block}.bryter i{width:54px;height:32px;border-radius:32px;background:#c9bbae;position:relative;flex:none}.bryter i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}.bryter[aria-checked=true] i{background:var(--ok)}.bryter[aria-checked=true] i::after{left:25px}
+#toast[data-kind=error]{background:var(--rod)}#toast{pointer-events:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--blekk);color:#fff;padding:13px 20px;border-radius:12px;z-index:9;max-width:min(560px,90vw)}
 
-.col__title {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-size: 19px; margin: 0 0 14px;
-}
-.cards { display: grid; gap: 14px; }
 
-.empty {
-  color: var(--ink-soft); background: var(--cream-2); border-radius: var(--radius);
-  padding: 28px; text-align: center; margin: 0;
-}
-.empty span { font-size: 15px; opacity: .8; }
+/* innlogging */
+#login{min-height:100dvh;display:grid;place-items:center;padding:24px}#login form{width:min(420px,100%);display:grid;gap:18px;padding:36px}#login h1{color:var(--vin)}#login label{display:grid;gap:6px;color:var(--svak)}#login input{color:var(--blekk)}
 
-/* ---------------------------------------------------------------- kort */
-.card {
-  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
-  padding: 20px; display: grid; gap: 14px; border-left: 5px solid transparent;
-}
-.card--new { border-left-color: var(--wine); animation: pop .35s ease; }
-.card--soon { border-left-color: var(--amber); }
-.card--late { border-left-color: var(--red); }
-.card--packing { border-left-color: var(--green); }
-@keyframes pop { from { transform: scale(.985); opacity: .4; } to { transform: none; opacity: 1; } }
+/* beskjeder og småting */
+.feil{padding:12px 14px;border-radius:12px;background:var(--rodbg);color:var(--rod)}.feil b{display:block}
+.beskjed{padding:12px 14px;border-radius:12px;background:#efe7de}.beskjed.gul{background:var(--gulbg);color:var(--gul)}
+.lenke{color:var(--vin);font-weight:500;padding:10px 0;text-decoration:underline;text-underline-offset:3px;justify-self:start}a{color:var(--vin)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--svak);user-select:all}.innhold{font-size:14px;color:var(--svak);margin-top:4px}.innhold li{display:list-item;margin-left:16px;list-style:disc}
+.pakkerad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.firkant{width:54px;padding:0}[aria-busy=true]{opacity:.5}
+.tider{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0;font-size:15px}.tider dt{color:var(--svak)}.tider dd{margin:0}
+.laster{height:180px;border-radius:16px;background:linear-gradient(100deg,#fff 30%,#f3e9df 50%,#fff 70%) 0/300% 100%;animation:laster 1.4s linear infinite}@keyframes laster{from{background-position:120% 0}to{background-position:-30% 0}}
+.bla{display:flex;align-items:center;gap:6px}.bla b{min-width:9.5em;text-align:center;font-weight:600}.bla .rund{margin:0;font-size:26px;background:#fff}.rund:disabled{opacity:.35}
+.tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tre p{color:var(--svak);font-size:15px}.tre b{display:block;font-size:34px;font-weight:600;line-height:1.1;color:var(--blekk)}
+.tall{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tall b{display:block;font-size:30px;font-weight:600;line-height:1.1}.tall span{font-size:14px;color:var(--svak)}.alarm{border-color:var(--rod)}.alarm b{color:var(--rod)}.valg .felt{width:auto;min-height:44px}
+@media(max-width:1000px) and (min-width:761px){#app{grid-template-columns:96px minmax(0,1fr)}#meny{padding:20px 8px}#meny b{font-size:21px;padding:0 0 18px;text-align:center}#meny button{flex-direction:column;justify-content:center;gap:5px;padding:10px 0;font-size:13px;position:relative}.teller{position:absolute;top:4px;right:12px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px}main{padding:8px 24px 60px}#topp{padding:16px 24px 0}.mot{flex-basis:200px}}
+@media(max-width:760px){
+#app{display:block}#side{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#meny{position:fixed;inset:auto 0 0;height:auto;z-index:5;flex-direction:row;gap:0;border:0;border-top:1px solid var(--strek);padding:4px 2px env(safe-area-inset-bottom)}#meny b{display:none}#meny button{flex:1 1 0;flex-direction:column;justify-content:center;gap:3px;padding:7px 0;font-size:13px;letter-spacing:-.02em;position:relative;min-height:56px}#meny button.paa{background:none}
+.teller{position:absolute;top:2px;left:54%;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px}
+#topp{padding:10px 16px 0}main{padding:4px 16px 36px;gap:18px}h1{font-size:30px}
+.steg button{flex-direction:column;justify-content:center;gap:2px;padding:10px 4px;font-size:14px}.steg .ikon{display:none}.steg b{margin:0;order:-1;font-size:24px}
+.plaggene{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.plagg .merke{left:8px;top:8px}.plaggfoto{object-fit:cover;height:220px}
+.selger{grid-template-columns:1fr}.selger article{grid-template-columns:40% minmax(0,1fr);gap:14px}.selger article>div{padding:14px 12px 14px 0}.fliser{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.foto.mellom{width:68px;height:68px}
+.farge{flex-wrap:wrap;gap:10px 14px}.farge .mot{order:4;flex:1 0 100%}
+.kort{padding:16px}.rader{padding:2px 16px}.linjer .foto{width:76px;height:76px}.ark{padding:16px}.arkhode{padding:10px 8px 10px 16px}
+.plukk button{gap:12px;padding:10px}.foto.stor{width:84px;height:84px}.plukk strong{font-size:17px}.plukk .n{font-size:28px}.plukk .hake{width:36px;height:36px;margin:0}
+.scene{grid-template-columns:1fr}.foto.fargefoto{aspect-ratio:16/10}.soyler{gap:5px}
+.regn li{grid-template-columns:minmax(0,1fr) auto}.regn i{grid-row:2;grid-column:1/3}.gull{padding:22px 20px}#toast{bottom:92px;width:max-content}}
 
-.card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.card__order { font-size: 21px; font-weight: 700; }
-.card__meta { color: var(--ink-soft); font-size: 15px; }
-.card__deadline { font-variant-numeric: tabular-nums; font-weight: 600; }
-.card__deadline[data-level="soon"] { color: var(--amber); }
-.card__deadline[data-level="late"] { color: var(--red); }
-
-.lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-
-/* Plukkelinja: antall, tekst. Antallet skal være det første øyet finner – butikken står ved
-   pakkebordet og skal se «2» uten å lete. Produktbilde ble prøvd og tatt bort: de plukker på
-   navn, farge og strekkode, og bildet stjal plassen. */
-.linje {
-  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center;
-  padding: 10px 12px; background: #FBF8F3; border-radius: 10px;
-}
-.linje__qty {
-  font-size: 26px; font-weight: 700; line-height: 1; min-width: 44px; text-align: center;
-  background: var(--cream-2); border-radius: 8px; padding: 8px 6px;
-  font-variant-numeric: tabular-nums;
-}
-.linje__tekst { display: grid; gap: 3px; min-width: 0; }
-.linje__navn { font-weight: 600; }
-.linje__merke { font-weight: 500; color: var(--ink-soft); }
-.linje__koder { font-size: 14px; color: var(--ink-soft); }
-.linje__ean {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
-  background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px;
-}
-.linje__sku { margin-left: 4px; }
-/* Garnpakker har ingen strekkode – variantene er størrelser. Innholdet står her i stedet. */
-.linje__pakke { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: 14px; color: var(--ink-soft); }
-.linje__pakke li::before { content: "• "; }
-.card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.card__actions .btn { min-height: 60px; font-size: 18px; }
-@media (max-width: 480px) { .card__actions { grid-template-columns: 1fr; } }
-
-.addr { color: var(--ink-soft); font-size: 15px; }
-.track a { color: var(--wine); }
-
-/* Ordren er godtatt, men ikke sendt: dette er kortet butikken jobber på. */
-.card--klar { border-left-color: var(--wine); }
-
-/* Hvor pakken havner. Butikken skal slippe å lure på hvilken pakkeboks kunden valgte. */
-.pakkeboks { font-size: 15px; margin: 0; color: var(--ink-soft); }
-.etikett-ok { font-size: 15px; margin: 0; color: var(--green); font-weight: 600; }
-
-/* Feilen fra forrige forsøk. Rød ramme og ikke bare rød tekst: den skal være umulig å
-   overse når butikken står med pakken og lurer på hvorfor det ikke gikk. */
-.feil {
-  margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 15px;
-  background: #FBEDED; border: 1px solid var(--red); color: var(--red);
-}
-.feil b { display: block; }
-
-/* Kassauttrekk. Pakkekortet har bare én knapp, så den skal ha hele bredden. */
-.card--packing .card__actions { grid-template-columns: 1fr; }
-.card--reminder { border-left-color: var(--amber); }
-.kassa { font-size: 15px; margin: 0; }
-.kassa--ok { color: var(--green); }
-.kassa--purre { color: var(--amber); font-weight: 600; }
-
-/* Overføring til transportør. Samme form som kassa-linja: én linje, ingen knapp –
-   butikken kan ikke gjøre noe med den, men skal se den. */
-.frakt { font-size: 15px; margin: 0; }
-.frakt--ok { color: var(--green); }
-.frakt--venter { color: var(--amber); font-weight: 600; }
-
-/* ---------------------------------------------------------------- toast */
-.toast {
-  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
-  background: var(--ink); color: var(--cream); padding: 14px 22px; border-radius: 12px;
-  box-shadow: var(--shadow); z-index: 20; max-width: min(560px, 92vw);
-}
-.toast[data-kind="error"] { background: var(--red); }
-
-/* «Sendt» – ordren er fulfillet i Shopify og venter bare på kassauttrekket. */
-.merke {
-  font-size: 13px; font-weight: 600; vertical-align: middle;
-  background: var(--cream-2); color: var(--ink-soft);
-  border-radius: 999px; padding: 2px 10px; margin-left: 6px;
-}
-
-/* Etikettknappen står for seg selv over kassa-raden. */
-.card__actions--etikett { grid-template-columns: 1fr; }
-
-/* Liten ikonknapp – fraktetiketten. Den store knappen tok plassen til det butikken
-   faktisk skal trykke på, og etiketten hentes sjelden på nytt. Trykkflaten er fortsatt
-   40 × 40 px, som er nok på nettbrett. */
-.ikon {
-  appearance: none; background: transparent; border: 1px solid transparent; border-radius: 10px;
-  width: 40px; height: 40px; padding: 8px; margin-left: 8px; cursor: pointer; color: var(--ink-soft);
-  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-  -webkit-tap-highlight-color: transparent;
-}
-.ikon svg { width: 100%; height: 100%; fill: currentColor; }
-.ikon:hover { background: var(--cream-2); color: var(--wine); }
-.ikon:focus-visible { outline: 3px solid var(--wine); outline-offset: 1px; }
-.ikon[disabled] { opacity: .5; pointer-events: none; }
-
-/* ---------------------------------------------------------------- faner */
-.faner { display: flex; gap: 8px; padding: 0 20px; border-bottom: 1px solid var(--border); }
-.fane {
-  appearance: none; background: none; border: none; cursor: pointer;
-  font: inherit; font-size: 17px; font-weight: 600; color: var(--ink-soft);
-  padding: 14px 16px; border-bottom: 3px solid transparent; margin-bottom: -1px;
-}
-.fane--valgt { color: var(--wine); border-bottom-color: var(--wine); }
-.fane:focus-visible { outline: 3px solid var(--wine); outline-offset: -3px; border-radius: 8px 8px 0 0; }
-
-/* ---------------------------------------------------------------- historikk */
-.historikk { padding: 20px; display: grid; gap: 16px; max-width: 720px; margin: 0 auto; }
-.historikk__sok { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.historikk__sok input {
-  flex: 1 1 260px; min-height: 52px; font-size: 17px; padding: 0 14px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--ink);
-}
-.historikk__periode { color: var(--ink-soft); font-size: 15px; }
-
-.hist {
-  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-  padding: 14px 16px; display: grid; gap: 6px; cursor: pointer;
-}
-.hist:hover { border-color: var(--wine); }
-.hist:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
-.hist__topp, .hist__bunn { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.hist__ordre { font-size: 18px; font-weight: 700; }
-.hist__dato, .hist__bunn { color: var(--ink-soft); font-size: 15px; }
-.hist__status { font-size: 14px; font-weight: 600; white-space: nowrap; }
-.hist__status--sendt { color: var(--green); }
-.hist__status--slatt_ut { color: var(--ink-soft); }
-.hist__status--til_pakking { color: var(--amber); }
-.hist__status--kansellert, .hist__status--avslatt { color: var(--red); }
-
-/* ---------------------------------------------------------------- detaljer */
-/* display settes BARE på [open]. Setter man det på .detalj, overstyrer man nettleserens
-   egen regel om at en lukket <dialog> er skjult, og dialogen blir stående synlig midt i
-   siden hele tiden – med bare «Lukk» når den er tom. */
-.detalj {
-  border: none; border-radius: var(--radius); padding: 20px; width: min(520px, calc(100vw - 32px));
-  background: var(--card); color: var(--ink); box-shadow: var(--shadow); gap: 14px;
-}
-.detalj:not([open]) { display: none; }
-.detalj[open] { display: grid; }
-.detalj::backdrop { background: rgba(42, 37, 34, .45); }
-.detalj__tittel { margin: 0; font-size: 22px; }
-.felt { display: grid; gap: 6px; font-size: 15px; color: var(--ink-soft); }
-.felt select {
-  font: inherit; min-height: 52px; padding: 0 12px; color: var(--ink);
-  border: 1px solid var(--border); border-radius: 12px; background: var(--card);
-}
-.hjelp { margin: 0; font-size: 15px; color: var(--ink-soft); }
-
-/* Av/på-valg i innstillingene. Hele raden er trykkflate – det skal gå med tommelen på et
-   nettbrett, ikke bare på selve avkrysningsboksen. */
-.bryter {
-  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
-  padding: 14px; border: 1px solid var(--border); border-radius: 14px; cursor: pointer;
-}
-.bryter:hover { border-color: var(--wine); }
-.bryter input { width: 26px; height: 26px; margin: 2px 0 0; accent-color: var(--wine); }
-.bryter > span { display: grid; gap: 4px; }
-.bryter .hjelp { font-size: 14px; }
-.bryter:focus-within { outline: 3px solid var(--wine); outline-offset: 2px; }
-
-.tider { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 15px; }
-.tider dt { color: var(--ink-soft); }
-.tider dd { margin: 0; }
-
-/* ---------------------------------------------------------------- Garnly-admin */
-.admin {
-  padding: 24px max(16px, env(safe-area-inset-left)) 64px;
-  max-width: 1100px; margin: 0 auto; display: grid; gap: 32px;
-}
-.admin section { display: grid; gap: 14px; }
-
-/* Nøkkeltall. «Trenger handling» og synkfeil er de to som skal rive i øyet. */
-.tall { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.tall__kort {
-  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-  padding: 14px 16px; display: grid; gap: 2px;
-}
-.tall__kort b { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
-.tall__kort span { font-size: 14px; color: var(--ink-soft); }
-.tall__kort.alarm { border-color: var(--red); }
-.tall__kort.alarm b { color: var(--red); }
-
-/* Hvem som har sagt nei, og hvorfor. Uten det må man gjette hvorfor ordren står fast. */
-.avslag { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 4px;
-  font-size: 14px; color: var(--ink-soft); background: #FBF8F3; border-radius: 10px; }
-.card__actions--tre { grid-template-columns: repeat(3, 1fr); }
-.card__actions--tre .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-@media (max-width: 620px) { .card__actions--tre { grid-template-columns: 1fr; } }
-
-/* Synkstatus: grønt når alt går, rødt når det ikke gjør det. */
-.synk { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: grid; gap: 4px; }
-.synk__topp { display: flex; align-items: center; gap: 8px; }
-.synk__prikk { width: 12px; height: 12px; border-radius: 50%; background: var(--green); flex: none; }
-.synk--feil { border-color: var(--red); }
-.synk--feil .synk__prikk { background: var(--red); }
-.synk--gammel .synk__prikk { background: var(--amber); }
-.synk__pos { font-size: 14px; color: var(--ink-soft); }
-.synk__tekst { margin: 0; font-size: 15px; color: var(--ink-soft); }
-.synk__feil { margin: 0; font-size: 14px; color: var(--red); word-break: break-word; }
-
-.filtre { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
-.filtre .felt { min-width: 180px; }
-.bryter--inline { padding: 10px 14px; align-items: center; }
-
-.tabell { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
-.tabell table { border-collapse: collapse; width: 100%; font-size: 15px; }
-.tabell th, .tabell td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.tabell th { font-size: 14px; color: var(--ink-soft); font-weight: 600; }
-.tabell tr:last-child td { border-bottom: none; }
-.tabell a { color: var(--wine); }
-.svak { font-size: 14px; color: var(--ink-soft); }
-
-/* «Refundert» i Tidligere ordrer. */
-.merke--refundert { background: #F6E3E1; color: var(--red); }
-.svak--feil { color: var(--red); }
-
-/* ---------------------------------------------------------------- salg og oppgjør */
-.tabell td.num, .tabell th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tabell tr.minus td { color: var(--red); }
-.tabell tr.sum td { font-weight: 700; border-top: 2px solid var(--border); }
-/* Flere tabeller i samme ramme (ordrer og returer): skill dem. */
-.tabell table + table { border-top: 2px solid var(--border); }
-.tabell .btn--sm { min-height: 36px; padding: 6px 12px; font-size: 14px; }
-.utbetalt { color: var(--green); font-weight: 600; }
-.maaned { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.maaned__navn { margin: 0; font-size: 22px; text-align: center; flex: 1; }
-.maaned .btn { min-height: 44px; }
-.maaned__status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 1em; }
-/* Kronebeløp med øre er lange; de skal stå på én linje i kortene. */
-#oppgjor-sum .tall__kort b { font-size: 24px; white-space: nowrap; }
-
-/* Oppskrifter (047): +1 per solgt oppskrift. Store knapper, butikken trykker på nettbrettet. */
-.oppskrift-sok input { width: 100%; min-height: 48px; padding: 10px 16px; font: inherit; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--ink); }
-.oppskrifter { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
-.oppskrift { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
-.oppskrift__tekst { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.oppskrift__navn { font-weight: 600; }
-.oppskrift__solgt { font-size: 14px; color: var(--ink-soft); }
-.oppskrift__antall { font-size: 26px; font-weight: 700; line-height: 1; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
-.oppskrift__antall--null { color: var(--border); }
-.oppskrift .btn--minus { min-height: 48px; min-width: 48px; padding: 0; font-size: 22px; }
-.oppskrift .btn--pluss { min-height: 48px; min-width: 64px; padding: 0 14px; font-size: 18px; font-weight: 700; }
-@media (max-width: 400px) { .oppskrifter { grid-template-columns: 1fr; } }
-
-/* ---------------------------------------------------------------- innkjøpsråd (051) */
-.kort { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-.nokkel { margin: 0 0 16px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.nokkel b { font-size: 34px; line-height: 1; }
-.nokkel .svak { margin-left: 8px; }
-/* Tallet står over hver søyle, så det trengs ingen akse. */
-.soyler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
-.soyle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: center; min-width: 0; }
-.soyle__felt { height: 150px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border); }
-.soyle__tall { font-size: 15px; font-weight: 600; line-height: 20px; flex: none; }
-.soyle__strek { height: calc((100% - 22px) * var(--h)); width: 100%; max-width: 44px; background: var(--wine); border-radius: 4px 4px 0 0; flex: none; }
-.soyle__uke { font-size: 13px; line-height: 1.25; color: var(--ink-soft); }
-.garnliste { padding: 4px 16px 12px; }
-.garnrad { display: grid; grid-template-columns: minmax(0, 1fr) 150px 74px 84px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.garnrad__navn, .garnrad__tall { display: grid; }
-.garnrad__tall { text-align: right; }
-.garnrad__tall b { font-size: 20px; line-height: 1.1; }
-.mini { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 40px; border-bottom: 1px solid var(--border); }
-.mini > span { display: flex; align-items: flex-end; }
-.mini i { width: 100%; background: var(--wine); border-radius: 2px 2px 0 0; }
-.retning { font-size: 14px; font-weight: 600; white-space: nowrap; }
-.retning--opp { color: var(--green); }
-.retning--ned { color: var(--amber); }
-.garnliste__fot { margin: 12px 0 0; }
-@media (max-width: 620px) {
-  /* Seks faner får ikke plass i bredden på en telefon: raden ruller sidelengs, ikke hele siden. */
-  .faner { overflow-x: auto; }
-  .fane { flex: none; white-space: nowrap; }
-  .nokkel .svak { margin-left: 0; }
-  .soyler { gap: 4px; }
-  .soyle__uke { font-size: 10px; }
-  .garnrad { grid-template-columns: minmax(0, 1fr) 84px 52px; gap: 4px 12px; }
-  .garnrad__retning { grid-column: 1 / -1; }
-  .garnrad__retning:empty { display: none; }
-}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
