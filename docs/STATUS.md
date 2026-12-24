@@ -7,8 +7,9 @@ Oppdatert: 2026-12-24
   `match_items` (055): forslag, fargen mangler, garn vi ikke har, ikke garn, eller må sorteres. Den kobler ingenting.
   Et ja på admin.garnly.no › Garn og plagg › Koble garn lager et alias, og neste synk tar det med. `sync-store` er ikke endret.
 - Bryteren `stores.match_review` er av for alle. Uten den kan ingen svare ja for butikken.
-- Funnet 23.12: av 19 210 ukoblede varer finnes bare 108 som farge i Garnly. Ca. 930 er farger vi mangler i garn vi har,
-  resten er garn vi ikke har, annet enn garn, eller må sorteres. Det som mangler er altså sortiment, ikke kobling.
+- 055 er kjørt og `match-suggest` lagt ut 24.12 (buntet med esbuild). Første kjøring: 19 162 ukoblede varer. 74 forslag
+  (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
+  garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
 - Del 2 (holde av nøster), 3 (helse per butikk) og 4 (butikken kobler selv) er ikke begynt.
 
