@@ -2,19 +2,19 @@
  * Regneark: for butikker uten kobling. Butikken laster opp CSV eller Excel på /koble-til i butikkpanelet; Edge Function
  * `koble-til` leser fila (_shared/regneark.ts) og lagrer linjene i store_stock_files (058).
  *
- * Et regneark er bare sant en stund. Er det eldre enn pos_config.max_age_hours (24 timer, uten dager butikken er
- * stengt), feiler synken med vilje. Da regnes lageret som gammelt, og med stores.pause_when_stale på får butikken ingen nye
+ * Et regneark er bare sant en stund. Er det eldre enn pos_config.max_age_hours (24 timer, uten dager og helligdager
+ * butikken er stengt), feiler synken med vilje. Da regnes lageret som gammelt, og med stores.pause_when_stale på får butikken ingen nye
  * tilbud før en ny fil er lastet opp.
  */
 import type { StockLine, StoreRow } from "../types.ts";
 import { AdapterError, type PosAdapter } from "./types.ts";
 import { adminClient } from "../db.ts";
-import { msUtenStengteDager } from "../routing.ts";
+import { msUtenStengteDager, routingCountry } from "../routing.ts";
 
 export const MAKS_ALDER_TIMER = 24;
 
-export function forGammelt(uploadedAt: string, maksTimer: number, apent: StoreRow["business_hours"] | null, na = Date.now()): boolean {
-  return msUtenStengteDager(new Date(uploadedAt), new Date(na), apent) > maksTimer * 3600_000;
+export function forGammelt(uploadedAt: string, maksTimer: number, butikk: Partial<Pick<StoreRow, "business_hours" | "country">>, na = Date.now()): boolean {
+  return msUtenStengteDager(new Date(uploadedAt), new Date(na), butikk.business_hours, routingCountry(butikk.country)) > maksTimer * 3600_000;
 }
 
 export const csvAdapter: PosAdapter = {
@@ -24,7 +24,7 @@ export const csvAdapter: PosAdapter = {
     if (error) throw new AdapterError(`Regnearket kunne ikke leses: ${error.message}`);
     if (!data) throw new AdapterError("Butikken har ikke lastet opp noe regneark");
     const maks = Number(store.pos_config.max_age_hours ?? MAKS_ALDER_TIMER);
-    if (forGammelt(data.uploaded_at, maks, store.business_hours)) throw new AdapterError(`Regnearket er over ${maks} timer gammelt. Butikken må laste opp et nytt`);
+    if (forGammelt(data.uploaded_at, maks, store)) throw new AdapterError(`Regnearket er over ${maks} timer gammelt. Butikken må laste opp et nytt`);
     return data.lines as StockLine[];
   },
   async fetchStockFor(store, secrets, eans) {

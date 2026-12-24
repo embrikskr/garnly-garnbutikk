@@ -3,6 +3,7 @@ import { butikkUrl, lesTilbakekall, wooLenke } from "./koble_til.ts";
 import { gyldigGtin, lesWoo, wooGet, wooLinje } from "./adapters/woocommerce.ts";
 import { AdapterError } from "./adapters/types.ts";
 import { forGammelt } from "./adapters/csv.ts";
+import { erHelligdag } from "./routing.ts";
 import { matchLines } from "./matching.ts";
 import type { ProductRow } from "./types.ts";
 
@@ -88,19 +89,23 @@ Deno.test("strekkoden finnes i feltet, i en utvidelse eller som varenummer", () 
 
 Deno.test("et regneark er gammelt etter et døgn", () => {
   const na = Date.parse("2026-12-24T12:00:00Z");
-  assertEquals([forGammelt("2026-12-23T12:30:00Z", 24, null, na), forGammelt("2026-12-23T11:30:00Z", 24, null, na)], [false, true]);
+  assertEquals([forGammelt("2026-12-23T12:30:00Z", 24, {}, na), forGammelt("2026-12-23T11:30:00Z", 24, {}, na)], [false, true]);
 });
 
 Deno.test("dager butikken er stengt teller ikke for regnearket", () => {
   const d = ["10:00", "17:00"] as [string, string];
   const uke = { mon: d, tue: d, wed: d, thu: d, fri: d, sat: d, sun: null };
-  const gammelt = (fra: string, til: string, h: Record<string, [string, string] | null> = uke) => forGammelt(fra, 24, h, Date.parse(til));
+  const gammelt = (fra: string, til: string, h: Record<string, [string, string] | null> = uke, land = "NO") => forGammelt(fra, 24, { business_hours: h, country: land }, Date.parse(til));
   // Lastet opp lørdag 12. desember kl. 15: holder til mandag kl. 15, for søndagen er stengt.
   assertEquals([gammelt("2026-12-12T14:00:00Z", "2026-12-14T13:59:00Z"), gammelt("2026-12-12T14:00:00Z", "2026-12-14T14:01:00Z")], [false, true]);
   // Lastet opp på den stengte dagen: klokka starter ved midnatt.
   assertEquals([gammelt("2026-12-13T12:00:00Z", "2026-12-14T22:59:00Z"), gammelt("2026-12-13T12:00:00Z", "2026-12-14T23:01:00Z")], [false, true]);
   // Sommertiden starter søndag 28. mars 2027, og det døgnet er stengt.
   assertEquals([gammelt("2027-03-27T14:00:00Z", "2027-03-29T12:59:00Z"), gammelt("2027-03-27T14:00:00Z", "2027-03-29T13:01:00Z")], [false, true]);
+  // Julaften kl. 12 (torsdag): fredag og lørdag er juledagene, søndag er stengt. Holder til mandag 28. kl. 12.
+  assertEquals([gammelt("2026-12-24T11:00:00Z", "2026-12-28T10:59:00Z"), gammelt("2026-12-24T11:00:00Z", "2026-12-28T11:01:00Z")], [false, true]);
+  // 17. mai 2028 (onsdag) er rød i Norge, ikke i Danmark.
+  assertEquals([gammelt("2028-05-16T10:00:00Z", "2028-05-18T09:00:00Z"), gammelt("2028-05-16T10:00:00Z", "2028-05-18T09:00:00Z", uke, "DK")], [false, true]);
   // Uten noen åpen dag teller alt.
   assertEquals(gammelt("2026-12-12T14:00:00Z", "2026-12-14T13:59:00Z", { mon: null }), true);
 });
@@ -111,4 +116,11 @@ Deno.test("butikker som kobler til selv: varenummer og navn kobler aldri av seg 
   const linjer = [l({ sku: "1012" }), l({ name: "Tynn Silk Mohair 1012" }), l({ ean: "7072993002511" }), l({ external_id: "w:9" })];
   assertEquals(matchLines(linjer, [p], new Map([["w:9", "p1"]]), true).matched.map((m) => m.via), ["ean", "alias"]);
   assertEquals(matchLines(linjer, [p], new Map([["w:9", "p1"]])).matched.length, 4);
+});
+
+Deno.test("helligdager følger påsken", () => {
+  const rod = (d: string, land = "NO") => { const [y, m, dag] = d.split("-").map(Number); return erHelligdag(y, m, dag, land); };
+  // Påskedag 28. mars 2027 og 16. april 2028.
+  assertEquals(["2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-06", "2027-05-16", "2027-05-17", "2028-04-13", "2028-04-17"].map((d) => rod(d)), Array(9).fill(true));
+  assertEquals([rod("2027-03-24"), rod("2027-03-30"), rod("2027-12-24"), rod("2027-05-01", "DK"), rod("2027-12-25", "SE")], Array(5).fill(false));
 });

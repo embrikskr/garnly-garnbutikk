@@ -10,8 +10,8 @@ Oppdatert: 2026-12-24
 - WooCommerce godkjennes på butikkens egen side, bare lesing; nøkkel med mer enn lesing avvises. Nøkkelen ligger i Vault
   (`set_store_key` / `get_store_key`), ikke i `store_secrets`. En vare WooCommerce ikke teller, kommer aldri med.
 - Regnearket ligger i `store_stock_files`. Er det eldre enn 24 timer, feiler synken, så det vises på helsekortet og nye ordrer
-  stopper (`pos_config.max_age_hours`). Dager butikken har fast stengt (`stores.business_hours`), teller ikke, etter ønske
-  fra Halvor 24.12. Helligdager står ikke i `business_hours` og teller som vanlige dager.
+  stopper (`pos_config.max_age_hours`). Dager butikken har fast stengt (`stores.business_hours`), og helligdager
+  i Norge og Danmark (`erHelligdag`), teller ikke, etter ønske fra Halvor 24.12.
 - WooCommerce og regneark kobles bare på strekkode av seg selv. Resten blir forslag i «Koble garn».
 - Prøvd: den ekte funksjonen mot lokal Postgres med alle migrasjonene og en ETTERLIGNET WooCommerce (feil nøkkel, avbrutt,
   brukt svar, omdirigering til intern adresse), og siden på mobil og nettbrett. Ikke prøvd mot en ekte WooCommerce-butikk.
