@@ -88,7 +88,21 @@ Deno.test("strekkoden finnes i feltet, i en utvidelse eller som varenummer", () 
 
 Deno.test("et regneark er gammelt etter et døgn", () => {
   const na = Date.parse("2026-12-24T12:00:00Z");
-  assertEquals([forGammelt("2026-12-23T12:30:00Z", 24, na), forGammelt("2026-12-23T11:30:00Z", 24, na)], [false, true]);
+  assertEquals([forGammelt("2026-12-23T12:30:00Z", 24, null, na), forGammelt("2026-12-23T11:30:00Z", 24, null, na)], [false, true]);
+});
+
+Deno.test("dager butikken er stengt teller ikke for regnearket", () => {
+  const d = ["10:00", "17:00"] as [string, string];
+  const uke = { mon: d, tue: d, wed: d, thu: d, fri: d, sat: d, sun: null };
+  const gammelt = (fra: string, til: string, h: Record<string, [string, string] | null> = uke) => forGammelt(fra, 24, h, Date.parse(til));
+  // Lastet opp lørdag 12. desember kl. 15: holder til mandag kl. 15, for søndagen er stengt.
+  assertEquals([gammelt("2026-12-12T14:00:00Z", "2026-12-14T13:59:00Z"), gammelt("2026-12-12T14:00:00Z", "2026-12-14T14:01:00Z")], [false, true]);
+  // Lastet opp på den stengte dagen: klokka starter ved midnatt.
+  assertEquals([gammelt("2026-12-13T12:00:00Z", "2026-12-14T22:59:00Z"), gammelt("2026-12-13T12:00:00Z", "2026-12-14T23:01:00Z")], [false, true]);
+  // Sommertiden starter søndag 28. mars 2027, og det døgnet er stengt.
+  assertEquals([gammelt("2027-03-27T14:00:00Z", "2027-03-29T12:59:00Z"), gammelt("2027-03-27T14:00:00Z", "2027-03-29T13:01:00Z")], [false, true]);
+  // Uten noen åpen dag teller alt.
+  assertEquals(gammelt("2026-12-12T14:00:00Z", "2026-12-14T13:59:00Z", { mon: null }), true);
 });
 
 Deno.test("butikker som kobler til selv: varenummer og navn kobler aldri av seg selv", () => {

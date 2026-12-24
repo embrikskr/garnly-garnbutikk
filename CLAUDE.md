@@ -59,6 +59,7 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           056 holde av garn som er tilbudt eller solgt (stores.hold_yarn, v_yarn_held, offer_if_free)
                           057 helse per butikk (store_health, store_health_limits, stores.pause_when_stale)
                           058 butikken kobler til selv (store_connections, store_stock_files, nøkkel i Vault)
+                          059 helse: siste 90 dager, minst to hendelser for gult og tre for rødt
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
                           051 innkjøpsråd til butikkene (fanen «Innkjøpsråd»)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)

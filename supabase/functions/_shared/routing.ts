@@ -88,6 +88,23 @@ export function deadlineWithinBusinessHours(
   return new Date(t.getTime() + Math.max(0, remainingMs));
 }
 
+/**
+ * Millisekunder fra `from` til `to` uten døgnene butikken har stengt. Bare faste stengte dager i business_hours; helligdager
+ * vet vi ikke om. Står butikken uten noen åpen dag, teller alt, ellers ville ingenting noen gang blitt gammelt.
+ */
+export function msUtenStengteDager(from: Date, to: Date, hours: Record<string, [string, string] | null> | null | undefined, tz = "Europe/Oslo"): number {
+  const apen = (d: Date) => !!hours?.[DAYS[toLocal(d, tz).weekday]];
+  if (!hours || !DAYS.some((d) => hours[d])) return to.getTime() - from.getTime();
+  let sum = 0;
+  for (let t = from; t < to;) {
+    const neste = nextDayStart(t, tz);
+    const slutt = neste < to ? neste : to;
+    if (apen(t)) sum += slutt.getTime() - t.getTime();
+    t = slutt;
+  }
+  return sum;
+}
+
 function parseHm(s: string): number {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + (m || 0);

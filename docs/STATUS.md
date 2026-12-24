@@ -10,7 +10,8 @@ Oppdatert: 2026-12-24
 - WooCommerce godkjennes på butikkens egen side, bare lesing; nøkkel med mer enn lesing avvises. Nøkkelen ligger i Vault
   (`set_store_key` / `get_store_key`), ikke i `store_secrets`. En vare WooCommerce ikke teller, kommer aldri med.
 - Regnearket ligger i `store_stock_files`. Er det eldre enn 24 timer, feiler synken, så det vises på helsekortet og nye ordrer
-  stopper. 24 timer er vårt forslag (`pos_config.max_age_hours`).
+  stopper (`pos_config.max_age_hours`). Dager butikken har fast stengt (`stores.business_hours`), teller ikke, etter ønske
+  fra Halvor 24.12. Helligdager står ikke i `business_hours` og teller som vanlige dager.
 - WooCommerce og regneark kobles bare på strekkode av seg selv. Resten blir forslag i «Koble garn».
 - Prøvd: den ekte funksjonen mot lokal Postgres med alle migrasjonene og en ETTERLIGNET WooCommerce (feil nøkkel, avbrutt,
   brukt svar, omdirigering til intern adresse), og siden på mobil og nettbrett. Ikke prøvd mot en ekte WooCommerce-butikk.
@@ -26,6 +27,8 @@ Oppdatert: 2026-12-24
   ferskt igjen; det gjør et menneske med «Prøv ruting på nytt».
 - Grensene ligger i `store_health_limits` og endres uten utlegging. De er forslag til Halvor har godkjent dem. «Sendt for sent»
   (over to hverdager) er vårt forslag; byggesettet sa ikke hva grensen var.
+- Fra 059 (Halvor 24.12): siste 90 dager (`days`), minst to hendelser for gult og tre for rødt (`min_events_yellow`,
+  `min_events_red`). 059 er KJØRT 24.12.
 - 057 er KJØRT 24.12. Fordelingen av de 60 siste ordregruppene var lik før og etter, og alle tre butikkene var grønne. Prøvd i
   lokal Postgres: fersk, gammel, aldri lest, feil etter siste gode, nattgrensen og sommertid. Ikke prøvd med en testordre.
 
