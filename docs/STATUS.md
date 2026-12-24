@@ -1,6 +1,16 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-23
+Oppdatert: 2026-12-24
+
+## Kobling av garn (24.12.2026, markedsplass trinn 1, del 1)
+- Oppgave fc3c3462 fra Halvor. `match-suggest` leser lageret hver natt og legger varene synken ikke kjente igjen i
+  `match_items` (055): forslag, fargen mangler, garn vi ikke har, ikke garn, eller må sorteres. Den kobler ingenting.
+  Et ja på admin.garnly.no › Garn og plagg › Koble garn lager et alias, og neste synk tar det med. `sync-store` er ikke endret.
+- Bryteren `stores.match_review` er av for alle. Uten den kan ingen svare ja for butikken.
+- Funnet 23.12: av 19 210 ukoblede varer finnes bare 108 som farge i Garnly. Ca. 930 er farger vi mangler i garn vi har,
+  resten er garn vi ikke har, annet enn garn, eller må sorteres. Det som mangler er altså sortiment, ikke kobling.
+- Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
+- Del 2 (holde av nøster), 3 (helse per butikk) og 4 (butikken kobler selv) er ikke begynt.
 
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
