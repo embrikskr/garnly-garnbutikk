@@ -12,8 +12,9 @@ import type { LineItem, RoutingGroupRow, StoreRow } from "./types.ts";
  * Sender tilbud til neste kandidat for en gruppe. Re-sorterer gjenværende
  * pending-kandidater på gjeldende verdier (Ordrefordeling_Logikk §3).
  * Returnerer true hvis et tilbud ble sendt, false hvis køen var tom (→ eskalert).
+ * `taken` er butikker der en annen ordre rakk å holde av garnet først (056).
  */
-export async function makeNextOffer(groupId: string): Promise<boolean> {
+export async function makeNextOffer(groupId: string, taken: Set<string> = new Set()): Promise<boolean> {
   const db = adminClient();
   const { data: group } = await db.from("routing_groups").select("*, routing_orders!inner(shopify_order_name, status, ship_country)").eq("id", groupId).single();
   if (!group || group.status !== "routing") return false;
@@ -32,7 +33,7 @@ export async function makeNextOffer(groupId: string): Promise<boolean> {
   const { data: pending } = await db.from("offers").select("*").eq("routing_group_id", groupId).eq("status", "pending");
   const pendingByStore = new Map((pending ?? []).map((o: any) => [o.store_id, o]));
 
-  const nextStoreId = qualifiedIds.find((id) => pendingByStore.has(id));
+  const nextStoreId = qualifiedIds.find((id) => pendingByStore.has(id) && !taken.has(id));
   if (!nextStoreId) {
     // Kandidater som ikke lenger kvalifiserer (lager endret) markeres
     for (const o of pending ?? []) await db.from("offers").update({ status: "declined_stock", responded_at: new Date().toISOString(), response_note: "ikke lenger på lager ved re-sortering" }).eq("id", o.id);
@@ -48,8 +49,8 @@ export async function makeNextOffer(groupId: string): Promise<boolean> {
   const { data: store } = await db.from("stores").select("*").eq("id", nextStoreId).single();
   if (!store) return false;
 
-  await sendOffer(groupId, offer.id, store as StoreRow, group.line_items as LineItem[], group.routing_orders.shopify_order_name ?? "");
-  return true;
+  const sent = await sendOffer(groupId, offer.id, store as StoreRow, group.line_items as LineItem[], group.routing_orders.shopify_order_name ?? "", true);
+  return sent || await makeNextOffer(groupId, new Set([...taken, nextStoreId]));
 }
 
 /**
@@ -58,6 +59,10 @@ export async function makeNextOffer(groupId: string): Promise<boolean> {
  *
  * Skilt ut fordi admin kan tildele manuelt (se tildelManuelt). Hadde den delen vært duplisert,
  * ville en manuell tildeling fort mistet enten fristen, engangslenka eller auto-godkjenningen.
+ *
+ * `onlyIfFree`: for butikker med `hold_yarn` på sendes tilbudet bare hvis garnet fortsatt er ledig,
+ * sjekket og holdt av i ett i basen (`offer_if_free`, 056). Returnerer false hvis det ikke var det.
+ * Admins manuelle tildeling går utenom, for den hopper over lagersjekken med vilje.
  */
 export async function sendOffer(
   groupId: string,
@@ -65,19 +70,33 @@ export async function sendOffer(
   store: StoreRow,
   lineItems: LineItem[],
   orderName: string,
-): Promise<void> {
+  onlyIfFree = false,
+): Promise<boolean> {
   const db = adminClient();
   const token = newToken();
   const now = new Date();
   const deadline = deadlineWithinBusinessHours(now, Number(store.offer_ttl_hours), store.business_hours);
   const { count } = await db.from("offers").select("id", { count: "exact", head: true }).eq("routing_group_id", groupId).neq("status", "pending");
-  await db.from("offers").update({
-    status: "offered",
-    token_hash: await hashToken(token),
-    offered_at: now.toISOString(),
-    deadline_at: deadline.toISOString(),
-    sequence_no: (count ?? 0) + 1,
-  }).eq("id", offerId);
+  const tokenHash = await hashToken(token);
+  const sequenceNo = (count ?? 0) + 1;
+  if (onlyIfFree && store.hold_yarn) {
+    const { data: free, error } = await db.rpc("offer_if_free", {
+      p_offer: offerId, p_token_hash: tokenHash, p_deadline: deadline.toISOString(), p_sequence: sequenceNo,
+    });
+    if (error) throw new Error("offer_if_free: " + error.message);
+    if (!free) {
+      await audit("offer", offerId, "yarn_taken", { store_id: store.id, group_id: groupId });
+      return false;
+    }
+  } else {
+    await db.from("offers").update({
+      status: "offered",
+      token_hash: tokenHash,
+      offered_at: now.toISOString(),
+      deadline_at: deadline.toISOString(),
+      sequence_no: sequenceNo,
+    }).eq("id", offerId);
+  }
 
   await notifyStoreOffer(store, orderName, lineItems, deadline, offerLinks(token));
   await audit("offer", offerId, "offered", { store_id: store.id, deadline_at: deadline.toISOString(), group_id: groupId });
@@ -87,6 +106,7 @@ export async function sendOffer(
     const { callFunction } = await import("./db.ts");
     await callFunction("offer-respond", { token, action: "accept", auto: true });
   }
+  return true;
 }
 
 /**

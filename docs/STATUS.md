@@ -2,6 +2,19 @@
 
 Oppdatert: 2026-12-24
 
+## Holde av nøster (24.12.2026, markedsplass trinn 1, del 2)
+- Garn butikken har fått tilbud om eller sagt ja til, men ikke sendt, telles ikke som ledig når neste ordre fordeles (056).
+  Bryter per butikk, `stores.hold_yarn`, av for alle; av betyr nøyaktig som før.
+- Ingen egen reservasjonstabell og ingen utløpstid, som i byggesettet: det som er holdt av, leses av tilbudene og ordrene
+  (`v_yarn_held`). Avslag, utløpt frist, kansellering eller neste synk etter sending slipper det av seg selv.
+- `offer_if_free` sjekker og holder av i ett, med lås per butikk. Admins «Gi ordren til butikk» går utenom med vilje.
+- Holdes av når ordren er BETALT og tilbys en butikk. To kunder kan fortsatt betale for samme nøste i kassen; da får den andre
+  ordren en annen butikk, eller «Trenger handling». Sperre i selve kassen er Shopifys lager.
+- Prøvd i lokal Postgres: fire samtidige ordrer på siste nøste, 25 runder, ett ja hver gang; og hver tilstand fra tilbud til
+  sendt. 056 er KJØRT. Fordelingen av alle 125 gamle ordregrupper var lik før og etter.
+- **Gjenstår før noen bryter slås på:** legg ut `order-intake`, `offer-respond`, `timeout-sweeper` og `admin-actions` (alle
+  bunter `_shared/offers.ts`). Ikke prøvd med en testordre.
+
 ## Kobling av garn (24.12.2026, markedsplass trinn 1, del 1)
 - Oppgave fc3c3462 fra Halvor. `match-suggest` leser lageret hver natt og legger varene synken ikke kjente igjen i
   `match_items` (055): forslag, fargen mangler, garn vi ikke har, ikke garn, eller må sorteres. Den kobler ingenting.
@@ -11,7 +24,7 @@ Oppdatert: 2026-12-24
   (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
   garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
-- Del 2 (holde av nøster), 3 (helse per butikk) og 4 (butikken kobler selv) er ikke begynt.
+- Del 3 (helse per butikk) og 4 (butikken kobler selv) er ikke begynt.
 
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
