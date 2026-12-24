@@ -17,6 +17,8 @@ export interface StoreRow {
   offer_ttl_hours: number;
   safety_stock: number;
   auto_accept: boolean;
+  /** Hold av garn butikken har fått tilbud om eller sagt ja til (056). */
+  hold_yarn?: boolean;
   last_assigned_at: string | null;
   assigned_count: number;
   timeout_streak: number;
