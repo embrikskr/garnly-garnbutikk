@@ -113,5 +113,6 @@ grant execute on function public.match_overview() to service_role;
 grant execute on function public.save_match_items(uuid, jsonb) to service_role;
 grant execute on function public.accept_matches(uuid[], uuid[], text) to service_role;
 
--- Hver natt kl. 02:20 UTC, mellom to synker og før sync-products.
-select cron.schedule('match-suggest', '20 2 * * *', $$ select call_edge_function('match-suggest') $$);
+-- Hver natt kl. 02:20 UTC, mellom to synker og før sync-products. Ett kall per butikk: alle i ett kall går ut på tid.
+select cron.schedule('match-suggest', '20 2 * * *',
+  $$ select call_edge_function('match-suggest', jsonb_build_object('store_id', id)) from stores where active $$);

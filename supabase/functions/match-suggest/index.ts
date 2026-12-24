@@ -1,8 +1,8 @@
 /**
  * match-suggest: forslag til kobling for varer sync-store ikke koblet (055, markedsplass trinn 1).
  *
- *   {}                                    – alle aktive butikker (cron hver natt)
- *   { "store_id": "<uuid>" }              – én butikk
+ *   { "store_id": "<uuid>" }              – én butikk (cron hver natt, ett kall per butikk)
+ *   {}                                    – alle aktive etter hverandre; går ut på tid med dagens tre butikker
  *   { "store_id": "...", "dry_run": true, "wait": true }  – regn ut, lagre ingenting
  *
  * Leser lageret fra kassa på samme måte som sync-store, men skriver bare til match_items: aldri lager,
