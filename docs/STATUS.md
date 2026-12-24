@@ -10,7 +10,8 @@ Oppdatert: 2026-12-24
   ferskt igjen; det gjør et menneske med «Prøv ruting på nytt».
 - Grensene ligger i `store_health_limits` og endres uten utlegging. De er forslag til Halvor har godkjent dem. «Sendt for sent»
   (over to hverdager) er vårt forslag; byggesettet sa ikke hva grensen var.
-- 057 er IKKE KJØRT. Prøvd i lokal Postgres: fersk, gammel, aldri lest, feil etter siste gode, nattgrensen og sommertid.
+- 057 er KJØRT 24.12. Fordelingen av de 60 siste ordregruppene var lik før og etter, og alle tre butikkene var grønne. Prøvd i
+  lokal Postgres: fersk, gammel, aldri lest, feil etter siste gode, nattgrensen og sommertid. Ikke prøvd med en testordre.
 
 ## Holde av nøster (24.12.2026, markedsplass trinn 1, del 2)
 - Garn butikken har fått tilbud om eller sagt ja til, men ikke sendt, telles ikke som ledig når neste ordre fordeles (056).
@@ -22,8 +23,8 @@ Oppdatert: 2026-12-24
   ordren en annen butikk, eller «Trenger handling». Sperre i selve kassen er Shopifys lager.
 - Prøvd i lokal Postgres: fire samtidige ordrer på siste nøste, 25 runder, ett ja hver gang; og hver tilstand fra tilbud til
   sendt. 056 er KJØRT. Fordelingen av alle 125 gamle ordregrupper var lik før og etter.
-- **Gjenstår før noen bryter slås på:** legg ut `order-intake`, `offer-respond`, `timeout-sweeper` og `admin-actions` (alle
-  bunter `_shared/offers.ts`). Ikke prøvd med en testordre.
+- `order-intake`, `offer-respond`, `timeout-sweeper` og `admin-actions` ble lagt ut 24.12 (alle bunter `_shared/offers.ts`).
+  Ikke prøvd med en testordre: slå bryteren på for én butikk først.
 
 ## Kobling av garn (24.12.2026, markedsplass trinn 1, del 1)
 - Oppgave fc3c3462 fra Halvor. `match-suggest` leser lageret hver natt og legger varene synken ikke kjente igjen i
