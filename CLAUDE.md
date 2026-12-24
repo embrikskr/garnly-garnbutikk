@@ -57,6 +57,7 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           054 angrefunksjonen (withdrawals)
                           055 garnkobling (match_items, stores.match_review, forslag fra match-suggest)
                           056 holde av garn som er tilbudt eller solgt (stores.hold_yarn, v_yarn_held, offer_if_free)
+                          057 helse per butikk (store_health, store_health_limits, stores.pause_when_stale)
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
                           051 innkjøpsråd til butikkene (fanen «Innkjøpsråd»)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)

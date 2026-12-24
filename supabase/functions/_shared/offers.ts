@@ -36,7 +36,7 @@ export async function makeNextOffer(groupId: string, taken: Set<string> = new Se
   const nextStoreId = qualifiedIds.find((id) => pendingByStore.has(id) && !taken.has(id));
   if (!nextStoreId) {
     // Kandidater som ikke lenger kvalifiserer (lager endret) markeres
-    for (const o of pending ?? []) await db.from("offers").update({ status: "declined_stock", responded_at: new Date().toISOString(), response_note: "ikke lenger på lager ved re-sortering" }).eq("id", o.id);
+    for (const o of pending ?? []) await db.from("offers").update({ status: "declined_stock", responded_at: new Date().toISOString(), response_note: "ikke lenger på lager, eller for gammelt lager, ved re-sortering" }).eq("id", o.id);
     // Ingen enkeltbutikk kan ta hele gruppa. Før vi sender den til et menneske:
     // prøv å dele den opp mot dagens lager. To butikker som tar hver sin del er
     // langt bedre enn en ordre som blir liggende.
