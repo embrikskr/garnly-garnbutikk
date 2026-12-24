@@ -1,13 +1,17 @@
 import type { ProductRow, StockLine } from "./types.ts";
 
+/** Butikker som kobler til selv (058). De tre første butikkene ble koblet av Garnly og matches som før. */
+export const kunStrekkode = (posSystem: string) => posSystem === "woocommerce" || posSystem === "csv";
+
 export type MatchVia = "ean" | "alias" | "sku" | "navn" | "garn+kode";
 
 /**
  * Matching: 1) EAN, 2) alias (product_aliases: kassesystemets id → produkt), 3) SKU, 4) navn (normalisert),
  * 5) garnnavn + fargekode (se matchYarnCode).
  * `aliases` er external_id → product.id for butikken som synkes.
+ * `bareStrekkode`: butikken har koblet til selv, og da er det bare strekkoden og et ja fra et menneske (alias) som kobler.
  */
-export function matchLines(lines: StockLine[], products: ProductRow[], aliases: Map<string, string> = new Map()) {
+export function matchLines(lines: StockLine[], products: ProductRow[], aliases: Map<string, string> = new Map(), bareStrekkode = false) {
   const byEan = new Map<string, ProductRow>();
   const bySku = new Map<string, ProductRow>();
   const byName = new Map<string, ProductRow>();
@@ -29,6 +33,7 @@ export function matchLines(lines: StockLine[], products: ProductRow[], aliases: 
     let via: MatchVia = "ean";
     if (line.ean && (p = byEan.get(line.ean))) via = "ean";
     else if (aliasId && (p = byId.get(aliasId))) via = "alias";
+    else if (bareStrekkode) p = null;
     else if (line.sku && (p = bySku.get(line.sku.toLowerCase()))) via = "sku";
     else if (line.name && (p = byName.get(normName(line.name)))) via = "navn";
     else if ((p = matchYarnCode(line, byYarnCode, brands))) via = "garn+kode";

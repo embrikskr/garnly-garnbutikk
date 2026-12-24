@@ -64,7 +64,7 @@ async function start(session) {
   if (visningFor && session.user.id !== visningFor) { location.reload(); return; }
   visningFor = session.user.id;
   const [alle, medlem, admin] = await Promise.all([
-    sb.from("stores").select("id, name, pattern_publishers").order("name"),
+    sb.from("stores").select("id, name, pattern_publishers, pos_system").order("name"),
     sb.from("store_users").select("store_id"),
     sb.from("garnly_admins").select("user_id").maybeSingle(),
   ]);
@@ -223,7 +223,7 @@ async function innstilling(body) {
 }
 function tegnInnstillinger() {
   const b = (id, paa, t, s) => `<button class="bryter" role="switch" aria-checked="${!!paa}" data-bryter="${id}" ${paa === null ? "disabled" : ""}><span><strong>${t}</strong>${s ? `<small>${s}</small>` : ""}</span><i></i></button>`;
-  visArk(`${arkhode("Innstillinger")}<div class="ark" data-innstillinger>${S.storeId ? b("auto", auto, "Godta nye ordrer automatisk", "Ordrene går rett til pakking. De kan ikke avslås etterpå.") + b("lyd", lyd, "Lyd når det kommer en ordre") : ""}<button class="knapp lys" data-loggut>Logg ut</button></div>`);
+  visArk(`${arkhode("Innstillinger")}<div class="ark" data-innstillinger>${S.storeId ? b("auto", auto, "Godta nye ordrer automatisk", "Ordrene går rett til pakking. De kan ikke avslås etterpå.") + b("lyd", lyd, "Lyd når det kommer en ordre") : ""}${S.stores.find((s) => s.id === S.storeId)?.pos_system === "csv" ? `<a class="knapp" href="koble-til.html?butikk=${esc(S.storeId)}">Last opp nytt lager</a>` : ""}<button class="knapp lys" data-loggut>Logg ut</button></div>`);
 }
 $("innstillinger").innerHTML = ikon("hjul");
 $("innstillinger").addEventListener("click", async () => {

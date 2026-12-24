@@ -10,11 +10,12 @@
  *   deno task set-barcodes -- liste.csv --apply      # skriv til Shopify
  *   deno task set-barcodes -- liste.csv --apply --track-all   # slå på sporing for ALLE varianter
  *
- * CSV: kolonner ean og name/navn (skilletegn ; eller , – samme format som CSV-adapteren).
+ * CSV: kolonner ean og name/navn (skilletegn ; eller , med overskrifter).
  * Navnet matches mot «Produkttittel – Varianttittel» med normName, ev. med merke foran.
  * Env: SHOPIFY_SHOP, SHOPIFY_ADMIN_TOKEN (kjør gjerne med --env-file=.env).
  */
-import { parseCsv } from "../supabase/functions/_shared/adapters/csv.ts";
+import { normalizeEan } from "../supabase/functions/_shared/adapters/types.ts";
+import { csvRader } from "../supabase/functions/_shared/regneark.ts";
 import { normName } from "../supabase/functions/_shared/matching.ts";
 import { gql, iterateVariants } from "../supabase/functions/_shared/shopify.ts";
 
@@ -35,7 +36,10 @@ if (!csvPath) {
   Deno.exit(1);
 }
 
-const rows = parseCsv(await Deno.readTextFile(csvPath)).filter((r) => r.ean && r.name);
+const [hode = [], ...linjer] = csvRader(await Deno.readTextFile(csvPath));
+const kolonne = (navn: string[]) => hode.findIndex((h) => navn.includes(h.trim().toLowerCase()));
+const iEan = kolonne(["ean", "strekkode", "barcode", "gtin"]), iNavn = kolonne(["name", "navn", "produkt"]);
+const rows = linjer.map((l) => ({ ean: normalizeEan(l[iEan]), name: l[iNavn]?.trim() || null })).filter((r) => r.ean && r.name);
 const eanByName = new Map<string, string>();
 const ambiguous = new Set<string>();
 for (const r of rows) {
