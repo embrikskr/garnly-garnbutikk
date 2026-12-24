@@ -100,8 +100,8 @@ Deno.test("dager butikken er stengt teller ikke for regnearket", () => {
   assertEquals([gammelt("2026-12-12T14:00:00Z", "2026-12-14T13:59:00Z"), gammelt("2026-12-12T14:00:00Z", "2026-12-14T14:01:00Z")], [false, true]);
   // Lastet opp på den stengte dagen: klokka starter ved midnatt.
   assertEquals([gammelt("2026-12-13T12:00:00Z", "2026-12-14T22:59:00Z"), gammelt("2026-12-13T12:00:00Z", "2026-12-14T23:01:00Z")], [false, true]);
-  // Sommertiden starter søndag 28. mars 2027, og det døgnet er stengt.
-  assertEquals([gammelt("2027-03-27T14:00:00Z", "2027-03-29T12:59:00Z"), gammelt("2027-03-27T14:00:00Z", "2027-03-29T13:01:00Z")], [false, true]);
+  // Sommertiden starter søndag 26. mars 2028, og det døgnet er stengt.
+  assertEquals([gammelt("2028-03-25T14:00:00Z", "2028-03-27T12:59:00Z"), gammelt("2028-03-25T14:00:00Z", "2028-03-27T13:01:00Z")], [false, true]);
   // Julaften kl. 12 (torsdag): fredag og lørdag er juledagene, søndag er stengt. Holder til mandag 28. kl. 12.
   assertEquals([gammelt("2026-12-24T11:00:00Z", "2026-12-28T10:59:00Z"), gammelt("2026-12-24T11:00:00Z", "2026-12-28T11:01:00Z")], [false, true]);
   // 17. mai 2028 (onsdag) er rød i Norge, ikke i Danmark.

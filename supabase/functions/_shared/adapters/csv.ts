@@ -3,8 +3,8 @@
  * `koble-til` leser fila (_shared/regneark.ts) og lagrer linjene i store_stock_files (058).
  *
  * Et regneark er bare sant en stund. Er det eldre enn pos_config.max_age_hours (24 timer, uten dager og helligdager
- * butikken er stengt), feiler synken med vilje. Da regnes lageret som gammelt, og med stores.pause_when_stale på får butikken ingen nye
- * tilbud før en ny fil er lastet opp.
+ * butikken er stengt), feiler synken med vilje. Da regnes lageret som gammelt, og med stores.pause_when_stale på får
+ * butikken ingen nye tilbud før en ny fil er lastet opp.
  */
 import type { StockLine, StoreRow } from "../types.ts";
 import { AdapterError, type PosAdapter } from "./types.ts";
