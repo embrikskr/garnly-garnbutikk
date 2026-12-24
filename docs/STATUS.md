@@ -2,6 +2,16 @@
 
 Oppdatert: 2026-12-24
 
+## Helse per butikk (24.12.2026, markedsplass trinn 1, del 3)
+- `store_health()` (057) gir tallene per butikk til admin.garnly.no › Garnbutikk; dommen felles i `web/lib/butikkhelse.ts` der.
+- `stores.pause_when_stale`, av for alle: på = butikken får ikke nye tilbud når kassa sist ble lest uten feil for over 60 min
+  siden (130 min kl. 22–08:30, for da hentes lageret bare hver time). Admins «Gi ordren til butikk» går utenom.
+- Har ingen annen butikk garnet, eskaleres ordren til «Trenger handling». Den prøves ikke på nytt av seg selv når lageret er
+  ferskt igjen; det gjør et menneske med «Prøv ruting på nytt».
+- Grensene ligger i `store_health_limits` og endres uten utlegging. De er forslag til Halvor har godkjent dem. «Sendt for sent»
+  (over to hverdager) er vårt forslag; byggesettet sa ikke hva grensen var.
+- 057 er IKKE KJØRT. Prøvd i lokal Postgres: fersk, gammel, aldri lest, feil etter siste gode, nattgrensen og sommertid.
+
 ## Holde av nøster (24.12.2026, markedsplass trinn 1, del 2)
 - Garn butikken har fått tilbud om eller sagt ja til, men ikke sendt, telles ikke som ledig når neste ordre fordeles (056).
   Bryter per butikk, `stores.hold_yarn`, av for alle; av betyr nøyaktig som før.
@@ -24,7 +34,7 @@ Oppdatert: 2026-12-24
   (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
   garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
-- Del 3 (helse per butikk) og 4 (butikken kobler selv) er ikke begynt.
+- Del 4 (butikken kobler selv) er ikke begynt.
 
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
