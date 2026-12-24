@@ -59,7 +59,7 @@ returns text language sql stable security definer set search_path = public as $$
   select decrypted_secret from vault.decrypted_secrets where name = 'butikk_' || p_store
 $$;
 
--- Ny butikk med lenke, eller ny lenke til en som ikke er slått på ennå. En butikk i drift kan aldri få en slik lenke.
+-- Ny butikk, avslått, med lenken den kobler til med.
 create or replace function public.create_store_connection(p_name text, p_country text, p_email text, p_token_hash text, p_actor text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid; v_slug text;
