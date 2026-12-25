@@ -141,7 +141,7 @@ async function syncOne(store: StoreRow, dryRun: boolean) {
         // og da har man ingenting å lage alias fra.
         if (!u.ean && !u.sku && !u.external_id) continue;
         const ean = u.ean ?? "", sku = u.sku ?? u.external_id ?? "";
-        const key = `${ean}${sku}`;
+        const key = `${ean} ${sku}`; // en EAN har aldri mellomrom, så nøkkelen er entydig
         const prev = byKey.get(key);
         if (prev) prev.qty += u.qty;
         else byKey.set(key, { store_id: store.id, ean, sku, name: u.name, qty: u.qty, last_seen: now });
