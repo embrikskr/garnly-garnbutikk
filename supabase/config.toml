@@ -34,3 +34,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.match-suggest]
 verify_jwt = false
+[functions.koble-til]
+verify_jwt = false

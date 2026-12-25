@@ -2,6 +2,23 @@
 
 Oppdatert: 2026-12-24
 
+## Butikken kobler til selv (24.12.2026, markedsplass trinn 1, del 4)
+- Garnly lager en lenke på admin.garnly.no › Garnbutikk › «Nye butikker» (14 dager, basen har bare en hash). Butikken åpner
+  `panel/koble-til.html` og velger WooCommerce eller regneark. Ingen får e-post fra systemet.
+- Butikken lages AVSLÅTT (`active = false`), med `pause_when_stale` på. Garnly må sette opp location, frakt, avtale og
+  innlogging, og slå den på. Før det synkes den ikke og får ingen ordrer.
+- WooCommerce godkjennes på butikkens egen side, bare lesing; nøkkel med mer enn lesing avvises. Nøkkelen ligger i Vault
+  (`set_store_key` / `get_store_key`), ikke i `store_secrets`. En vare WooCommerce ikke teller, kommer aldri med.
+- Regnearket ligger i `store_stock_files`. Er det eldre enn 24 timer, feiler synken, så det vises på helsekortet og nye ordrer
+  stopper (`pos_config.max_age_hours`). Dager butikken har fast stengt (`stores.business_hours`), og helligdager
+  i Norge og Danmark (`erHelligdag`), teller ikke, etter ønske fra Halvor 24.12.
+- WooCommerce og regneark kobles bare på strekkode av seg selv. Resten blir forslag i «Koble garn».
+- Prøvd: den ekte funksjonen mot lokal Postgres med alle migrasjonene og en ETTERLIGNET WooCommerce (feil nøkkel, avbrutt,
+  brukt svar, omdirigering til intern adresse), og siden på mobil og nettbrett. Ikke prøvd mot en ekte WooCommerce-butikk.
+- Må kjøres og legges ut: 058, så `koble-til`, `sync-store` og `match-suggest`.
+- Shopify for mange butikker: ikke bygget. Krever offentlig app med godkjenning, og kravet om Shopifys egen kasse (5.7.14)
+  passer ikke med Garnlys kasse. Må avklares med Shopify; innsending venter på Halvors ja.
+
 ## Helse per butikk (24.12.2026, markedsplass trinn 1, del 3)
 - `store_health()` (057) gir tallene per butikk til admin.garnly.no › Garnbutikk; dommen felles i `web/lib/butikkhelse.ts` der.
 - `stores.pause_when_stale`, av for alle: på = butikken får ikke nye tilbud når kassa sist ble lest uten feil for over 60 min
@@ -10,6 +27,8 @@ Oppdatert: 2026-12-24
   ferskt igjen; det gjør et menneske med «Prøv ruting på nytt».
 - Grensene ligger i `store_health_limits` og endres uten utlegging. De er forslag til Halvor har godkjent dem. «Sendt for sent»
   (over to hverdager) er vårt forslag; byggesettet sa ikke hva grensen var.
+- Fra 059 (Halvor 24.12): siste 90 dager (`days`), minst to hendelser for gult og tre for rødt (`min_events_yellow`,
+  `min_events_red`). 059 er KJØRT 24.12.
 - 057 er KJØRT 24.12. Fordelingen av de 60 siste ordregruppene var lik før og etter, og alle tre butikkene var grønne. Prøvd i
   lokal Postgres: fersk, gammel, aldri lest, feil etter siste gode, nattgrensen og sommertid. Ikke prøvd med en testordre.
 

@@ -4,7 +4,7 @@ Dette repoet er backend for Garnlys felles nettbutikk for lokale garnbutikker. L
 
 ## Hva systemet gjør
 
-1. **Lagersynk**: leser lager fra partnerbutikkenes kassesystemer (Duell, Mystore, CSV, egen Shopify via Garnly-appen) hvert 15. minutt på dagtid og hver time mellom 22 og 08 (lokal tid, `_shared/schedule.ts`), matcher mot Garnlys produkter på EAN → alias (`product_aliases`) → SKU → navn → garnnavn + fargekode, og skriver antall til butikkens *location* i Garnlys Shopify (`fhxr10-gu.myshopify.com`).
+1. **Lagersynk**: leser lager fra partnerbutikkenes kassesystemer (Duell, Mystore, WooCommerce, regneark, egen Shopify via Garnly-appen) hvert 15. minutt på dagtid og hver time mellom 22 og 08 (lokal tid, `_shared/schedule.ts`), matcher mot Garnlys produkter på EAN → alias (`product_aliases`) → SKU → navn → garnnavn + fargekode, og skriver antall til butikkens *location* i Garnlys Shopify (`fhxr10-gu.myshopify.com`).
 2. **Ordreruting**: når en kunde betaler i Shopify, settes ordren på hold, og den tilbys én butikk om gangen (round-robin på `last_assigned_at`). Butikken svarer i **butikkpanelet** (`panel/`, garnly-butikkpanel.vercel.app) innen en frist: 5 timer åpningstid (`stores.offer_ttl_hours`, `business_hours`). Ved aksept flyttes fulfillment order til butikkens location.
 3. **Sending**: butikken kan skrive ut etiketten mens ordren ligger i «Til pakking» (ikonet på kortet, `shipping-label` → `_shared/etikett.ts`): finnes ingen sending i Cargonizer, lages den der og da (med `transfer=false`), og **den meldes inn til PostNord før etiketten gis ut** (`overfoerGruppe`; feiler det, får butikken ingen etikett). Det ble endret 03.11.2026: Strikkefryd leverte inn pakker før de trykket knappen, og PostNord sendte dem i retur. Kortet viser «Etikett skrevet ut». Så trykker butikken **«Slått ut og klar til sending»**, og `ship-order` gjør resten (`_shared/ship.ts`): kassauttrekk → sendingen (den fra etiketten, ellers en ny – `_shared/sending.ts`: pakkeboks, eller vanlig hentested når det ikke finnes pakkeboks i nærheten eller pakken er over 10 kg; over 35 kg stopper den; vekt, SMS-varsling) → lagring av sporing → `fulfillmentCreate` i Shopify med sporing → **overføring til PostNord** (`transfer_sync.ts`, ikke for testordrer) → etikett til DirectPrint-skriver hvis Garnly har satt en opp for butikken (`stores.directprint_printer_id`) og den ikke alt er skrevet ut, ellers ingenting. Én sending per ordre: opprettelsen er låst per gruppe, og et kall som møter låsen venter og bruker samme sending. Kanselleres ordren før overføring, slettes den uoverførte sendingen i Cargonizer (`_shared/annullering.ts`, verifisert 04.10.2026); går ikke det, står den under «Trenger handling». Er etiketten skrevet ut, er sendingen overført og blir stående meldt inn uten pakke. Kortet forsvinner fra pakkelista med én gang, og ordren ligger under «Tidligere ordrer». Hvert steg tåler å kjøres på nytt. Kortet har etikett-ikonet og den ene knappen; feiler sendingen, sier kortet «Kontakt Garnly» og ordren havner i admin under «Trenger handling». **Butikkene har ikke Shopify-tilgang**, og CargonizerConnect overførte aldri sendingen til PostNord – derfor gjør Garnly begge deler selv. Testordrer overføres aldri. `transfer_sync.ts` er også backstop for sendinger som ikke ble overført; er ordren fulfillet med et annet fraktselskap enn PostNord, eller finnes det ingen Cargonizer-sending, merkes den «sendt manuelt» (`manually_shipped_at`) uten forsøk eller driftsvarsel.
 4. **Butikkpanel** (nytt utseende og ny inndeling 23.12.2026, shopadmin.garnly.no): en side butikken har oppe på nettbrettet. Sanntid via Supabase Realtime på `offers`, innlogging med Supabase Auth, tilgang styrt av `store_users` + RLS. E-post per tilbud er AV som standard (`stores.notify_offers`). Fire sider, hver sin fil i `panel/`:
@@ -58,13 +58,15 @@ supabase/migrations/      001 schema, 002 cron, 003 exclude_from_sync, 004 inven
                           055 garnkobling (match_items, stores.match_review, forslag fra match-suggest)
                           056 holde av garn som er tilbudt eller solgt (stores.hold_yarn, v_yarn_held, offer_if_free)
                           057 helse per butikk (store_health, store_health_limits, stores.pause_when_stale)
+                          058 butikken kobler til selv (store_connections, store_stock_files, nøkkel i Vault)
+                          059 helse: siste 90 dager, minst to hendelser for gult og tre for rødt
                           050 moms i leveringslandet (selgerbutikk: momslinjer, provisjon av varene uten riktig moms)
                           051 innkjøpsråd til butikkene (fanen «Innkjøpsråd»)
 supabase/seed/            product_aliases.sql (varer uten brukbar EAN, kjøres etter første sync-products)
 panel/                    butikkpanelet (statisk side, Vercel med rot `panel/`).
                           garnly-butikkpanel.vercel.app – deployes av git push
 supabase/functions/
-  _shared/adapters/       PosAdapter-grensesnitt + duell.ts, mystore.ts, csv.ts, shopify.ts (partnerbutikkens egen Shopify)
+  _shared/adapters/       PosAdapter-grensesnitt + duell.ts, mystore.ts, woocommerce.ts, csv.ts (regnearket butikken laster opp), shopify.ts (partnerbutikkens egen Shopify)
   _shared/shopify.ts      GraphQL-klient (inventory, fulfillment orders, webhooks)
   _shared/routing.ts      REN logikk: planGroups (splitt), deadlineWithinBusinessHours
   _shared/matching.ts     REN logikk: matchLines (EAN → alias → SKU → navn → garnnavn + fargekode)
@@ -79,6 +81,8 @@ supabase/functions/
   _shared/etikett.ts           etikett-ikonet: lager sendingen i «Til pakking», skriver ut eller gir PDF
   _shared/annullering.ts       kansellert ordre → slett uoverført sending, ellers «Trenger handling» (+ backstop)
   _shared/shipping/consignment.ts  REN logikk: consignment-XML, vekt, sporingsnummer, mobilnummer
+  _shared/koble_til.ts    REN logikk: adressen, godkjenningslenken og svaret fra WooCommerce
+  _shared/regneark.ts     REN logikk: leser CSV og .xlsx, og sier hvilke linjer som ikke kan leses
   _shared/match_suggest.ts REN logikk: forslag, «garn vi ikke har» eller «ikke garn» for ukoblede varer
   _shared/lines.ts        REN logikk: varelinja butikken plukker fra (variant, EAN, SKU, garnpakkeinnhold)
   _shared/strikk_dette.ts REN logikk: har butikken garnet til plaggene i appen
@@ -113,6 +117,7 @@ supabase/functions/
   admin-actions/          Garnly-admin: gi ordren til en butikk, prøv ruting på nytt (admin-JWT)
   store-yarn/             panelets «Garn og plagg», bildene av garnet og oppskriftene (bruker-JWT, bare lesing)
   angre/                  åpent mottak for angreskjemaet i nettbutikken → withdrawals + kvittering (`_shared/withdrawal.ts`)
+  koble-til/              butikken kobler til WooCommerce eller regneark selv, fra lenken eller panelet (panel/koble-til.html)
   match-suggest/          hver natt: forslag til kobling for varer synken ikke kjente igjen → match_items. Kobler ingenting selv
   yarn-facts/             admin.garnly.no: garnfakta som mangler i Shopify, les og fyll tomme felt (_shared/yarn_facts.ts)
   ops-digest/             daglig cron kl. 08: e-post hvis noe står i «Trenger handling» (også feilede sendinger)

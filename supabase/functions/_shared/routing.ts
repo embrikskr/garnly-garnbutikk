@@ -88,6 +88,38 @@ export function deadlineWithinBusinessHours(
   return new Date(t.getTime() + Math.max(0, remainingMs));
 }
 
+/** Røde dager butikkene holder stengt i Norge og Danmark. Andre land: ingen, til vi har en butikk der. */
+export function erHelligdag(y: number, m: number, d: number, land: string): boolean {
+  const NO = land === "NO";
+  if (!NO && land !== "DK") return false;
+  if (["1-1", "12-25", "12-26", ...(NO ? ["5-1", "5-17"] : [])].includes(`${m}-${d}`)) return true;
+  // Første påskedag (gregoriansk).
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  const paske = Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+  // Skjærtorsdag, langfredag, påskedagene, Kristi himmelfartsdag og pinsedagene.
+  return [-3, -2, 0, 1, 39, 49, 50].includes(Math.round((Date.UTC(y, m - 1, d) - paske) / 86_400_000));
+}
+
+/**
+ * Millisekunder fra `from` til `to` uten døgnene butikken har stengt: dagene uten åpningstid i business_hours, og helligdagene
+ * i landet. Står butikken uten noen åpen dag, teller alt, ellers ville ingenting noen gang blitt gammelt.
+ */
+export function msUtenStengteDager(from: Date, to: Date, hours: Record<string, [string, string] | null> | null | undefined, land: string, tz = "Europe/Oslo"): number {
+  if (!hours || !DAYS.some((d) => hours[d])) return to.getTime() - from.getTime();
+  let sum = 0;
+  for (let t = from; t < to;) {
+    const l = toLocal(t, tz);
+    const neste = nextDayStart(t, tz);
+    const slutt = neste < to ? neste : to;
+    if (hours[DAYS[l.weekday]] && !erHelligdag(l.y, l.m, l.d, land)) sum += slutt.getTime() - t.getTime();
+    t = slutt;
+  }
+  return sum;
+}
+
 function parseHm(s: string): number {
   const [h, m] = s.split(":").map(Number);
   return h * 60 + (m || 0);

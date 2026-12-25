@@ -1,4 +1,4 @@
-export type PosSystem = "duell" | "mystore" | "csv" | "manual" | "shopify";
+export type PosSystem = "duell" | "mystore" | "csv" | "manual" | "shopify" | "woocommerce";
 
 export interface StoreRow {
   id: string;

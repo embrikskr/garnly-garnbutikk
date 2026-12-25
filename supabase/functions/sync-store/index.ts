@@ -12,7 +12,7 @@ import { adminClient, audit, json, requireInternalSecret } from "../_shared/db.t
 import { getAdapter } from "../_shared/adapters/index.ts";
 import { activateInventoryAtLocation, enableTracking, setOnHandQuantities, setStockByStoreMetafields } from "../_shared/shopify.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
-import { matchLines } from "../_shared/matching.ts";
+import { kunStrekkode, matchLines } from "../_shared/matching.ts";
 import { sellableQty } from "../_shared/inventory.ts";
 import { dueCutoff, isDue, scheduleFromEnv } from "../_shared/schedule.ts";
 import { lagerNokkel } from "../_shared/routing.ts";
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     const schedule = scheduleFromEnv();
     const cutoff = dueCutoff(new Date(), schedule);
     if (!cutoff) return json({ started: 0, skipped: "natt", night_interval_min: schedule.nightIntervalMin });
-    const { data } = await db.from("stores").select("*").eq("active", true).in("pos_system", ["duell", "mystore", "csv", "shopify"]);
+    const { data } = await db.from("stores").select("*").eq("active", true).in("pos_system", ["duell", "mystore", "csv", "shopify", "woocommerce"]);
     stores = (data ?? []).filter((s: StoreRow) => isDue(s.last_sync_at, cutoff));
   }
 
@@ -94,7 +94,7 @@ async function syncOne(store: StoreRow, dryRun: boolean) {
     // Alias: kassesystemets egen id → Garnly-produkt, for varer uten brukbar EAN (007).
     const { data: aliasRows } = await db.from("product_aliases").select("external_id, product_id").eq("store_id", store.id);
     const aliases = new Map<string, string>((aliasRows ?? []).map((a: { external_id: string; product_id: string }) => [a.external_id, a.product_id]));
-    const { matched, unmatched } = matchLines(lines, products, aliases);
+    const { matched, unmatched } = matchLines(lines, products, aliases, kunStrekkode(store.pos_system));
 
     // Slå sammen duplikater (samme produkt kan komme flere ganger, f.eks. flere avdelinger)
     const qtyByProduct = new Map<string, number>();

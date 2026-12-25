@@ -12,7 +12,7 @@
  */
 import { adminClient, json, requireInternalSecret } from "../_shared/db.ts";
 import { getAdapter } from "../_shared/adapters/index.ts";
-import { matchLines } from "../_shared/matching.ts";
+import { kunStrekkode, matchLines } from "../_shared/matching.ts";
 import { suggestLines } from "../_shared/match_suggest.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
 
@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (nei) return nei;
   const body = await req.json().catch(() => ({}));
   const db = adminClient();
-  let q = db.from("stores").select("*").in("pos_system", ["duell", "mystore", "csv", "shopify"]);
+  let q = db.from("stores").select("*").in("pos_system", ["duell", "mystore", "csv", "shopify", "woocommerce"]);
   q = body.store_id ? q.eq("id", body.store_id) : q.eq("active", true);
   const { data: stores, error } = await q;
   if (error) return json({ error: error.message }, 500);
@@ -76,7 +76,7 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean) {
     if (!data || data.length < 1000) break;
   }
   const active = all.filter((p) => p.active);
-  const { unmatched } = matchLines(lines, active, aliases);
+  const { unmatched } = matchLines(lines, active, aliases, kunStrekkode(store.pos_system));
 
   // Uten kassesystemets id er det ingenting å lage et alias av. Samme id to ganger: første linje gjelder.
   const byId = new Map(unmatched.filter((l) => l.external_id).map((l) => [l.external_id!, l] as const).reverse());
