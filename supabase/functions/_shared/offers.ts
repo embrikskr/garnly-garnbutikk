@@ -2,7 +2,9 @@
  * Felles tilbudslogikk brukt av order-intake, offer-respond og timeout-sweeper.
  */
 import { adminClient, audit } from "./db.ts";
-import { deadlineWithinBusinessHours, kanDeles, planGroups, replanIsUseful, routingCountry, senderTil, storesToReoffer } from "./routing.ts";
+import {
+  apneForst, finnStengte, kanDeles, kortDato, nesteDag, nyFristTil, planMedStengte, replanIsUseful, routingCountry, senderTil, type Stengte, storesToReoffer, svarfrist,
+} from "./routing.ts";
 import { hashToken, newToken, offerLinks } from "./tokens.ts";
 import { notifyOps, notifyStoreOffer } from "./notify.ts";
 import { splitHeldFulfillmentOrder } from "./shopify.ts";
@@ -33,15 +35,33 @@ export async function makeNextOffer(groupId: string, taken: Set<string> = new Se
   const { data: pending } = await db.from("offers").select("*").eq("routing_group_id", groupId).eq("status", "pending");
   const pendingByStore = new Map((pending ?? []).map((o: any) => [o.store_id, o]));
 
-  const nextStoreId = qualifiedIds.find((id) => pendingByStore.has(id) && !taken.has(id));
+  // En butikk som har stengt, får bare tilbudet når ingen åpne har garnet (060).
+  const stengte = await stengteButikker();
+  const nextStoreId = apneForst(qualifiedIds, stengte).find((id) => pendingByStore.has(id) && !taken.has(id));
   if (!nextStoreId) {
-    // Kandidater som ikke lenger kvalifiserer (lager endret) markeres
-    for (const o of pending ?? []) await db.from("offers").update({ status: "declined_stock", responded_at: new Date().toISOString(), response_note: "ikke lenger på lager, eller for gammelt lager, ved re-sortering" }).eq("id", o.id);
+    // Kandidater som ikke lenger kvalifiserer (lager endret), eller har stengt lenge, markeres
+    for (const o of pending ?? []) {
+      const s = qualifiedIds.includes(o.store_id) ? stengte.get(o.store_id) : undefined;
+      await db.from("offers").update({
+        status: s ? "cancelled" : "declined_stock",
+        responded_at: new Date().toISOString(),
+        response_note: s ? `har stengt til og med ${kortDato(s.til)}` : "ikke lenger på lager, eller for gammelt lager, ved re-sortering",
+      }).eq("id", o.id);
+    }
+    // Lot en butikk fristen gå ut, og har den fortsatt garnet, får den en ny frist neste åpne dag i stedet for at ordren
+    // stopper (060) – men bare hvis de andre ikke kan levere alt.
+    const { data: tilbud } = await db.from("offers").select("store_id, status, deadline_at, extended_at, stores!inner(holiday_deadlines)").eq("routing_group_id", groupId);
+    const igjen = nyFristTil((tilbud ?? []).map((o: any) => ({ ...o, holiday_deadlines: o.stores.holiday_deadlines })), qualifiedIds, stengte);
     // Ingen enkeltbutikk kan ta hele gruppa. Før vi sender den til et menneske:
     // prøv å dele den opp mot dagens lager. To butikker som tar hver sin del er
     // langt bedre enn en ordre som blir liggende.
-    if (await replanGroup(group)) return true;
-    await escalateGroup(group, "Ingen kvalifiserte butikker igjen i køen");
+    if (await replanGroup(group, igjen !== null)) return true;
+    if (igjen) {
+      if (await giNyFrist(group, igjen)) return true;
+      if (await replanGroup(group)) return true;
+    }
+    const toGanger = (tilbud ?? []).some((o: any) => o.extended_at && o.status === "expired");
+    await escalateGroup(group, toGanger ? "Butikken svarte ikke innen fristen to ganger, og ingen andre har garnet" : "Ingen kvalifiserte butikker igjen i køen");
     return false;
   }
 
@@ -51,6 +71,26 @@ export async function makeNextOffer(groupId: string, taken: Set<string> = new Se
 
   const sent = await sendOffer(groupId, offer.id, store as StoreRow, group.line_items as LineItem[], group.routing_orders.shopify_order_name ?? "", true);
   return sent || await makeNextOffer(groupId, new Set([...taken, nextStoreId]));
+}
+
+/** Samme butikk får tilbudet en gang til, med frist fra neste åpne dag. False hvis garnet er tatt av en annen ordre i mellomtiden. */
+async function giNyFrist(group: any, storeId: string): Promise<boolean> {
+  const db = adminClient();
+  const { data: store } = await db.from("stores").select("*").eq("id", storeId).single();
+  if (!store) return false;
+  const offerId = await pendingTilbud(group.id, storeId);
+  await db.from("offers").update({ extended_at: new Date().toISOString() }).eq("id", offerId);
+  if (await sendOffer(group.id, offerId, store as StoreRow, group.line_items as LineItem[], group.routing_orders?.shopify_order_name ?? "", true, true)) return true;
+  await db.from("offers").update({ status: "declined_stock", responded_at: new Date().toISOString(), response_note: "garnet ble tatt av en annen ordre" }).eq("id", offerId);
+  return false;
+}
+
+/** Butikkene som har stengt nå (`closed_from`/`closed_to`, 060). Tomt for butikker uten `holiday_deadlines`. */
+export async function stengteButikker(): Promise<Stengte> {
+  const { data } = await adminClient().from("stores")
+    .select("id, offer_ttl_hours, business_hours, country, holiday_deadlines, closed_from, closed_to")
+    .eq("holiday_deadlines", true).not("closed_to", "is", null);
+  return finnStengte(data ?? [], new Date());
 }
 
 /**
@@ -63,6 +103,8 @@ export async function makeNextOffer(groupId: string, taken: Set<string> = new Se
  * `onlyIfFree`: for butikker med `hold_yarn` på sendes tilbudet bare hvis garnet fortsatt er ledig,
  * sjekket og holdt av i ett i basen (`offer_if_free`, 056). Returnerer false hvis det ikke var det.
  * Admins manuelle tildeling går utenom, for den hopper over lagersjekken med vilje.
+ *
+ * `nyFrist`: butikken lot den forrige fristen gå ut. Den nye løper fra neste dag, og det står på ordren.
  */
 export async function sendOffer(
   groupId: string,
@@ -71,15 +113,18 @@ export async function sendOffer(
   lineItems: LineItem[],
   orderName: string,
   onlyIfFree = false,
+  nyFrist = false,
 ): Promise<boolean> {
   const db = adminClient();
   const token = newToken();
   const now = new Date();
-  const deadline = deadlineWithinBusinessHours(now, Number(store.offer_ttl_hours), store.business_hours);
+  const { frist: deadline, merknad } = svarfrist(nyFrist ? nesteDag(now) : now, store);
+  const deadlineNote = [nyFrist && "Den forrige fristen gikk ut uten svar.", merknad].filter(Boolean).join(" ") || null;
   const { count } = await db.from("offers").select("id", { count: "exact", head: true }).eq("routing_group_id", groupId).neq("status", "pending");
   const tokenHash = await hashToken(token);
   const sequenceNo = (count ?? 0) + 1;
   if (onlyIfFree && store.hold_yarn) {
+    await db.from("offers").update({ deadline_note: deadlineNote }).eq("id", offerId);
     const { data: free, error } = await db.rpc("offer_if_free", {
       p_offer: offerId, p_token_hash: tokenHash, p_deadline: deadline.toISOString(), p_sequence: sequenceNo,
     });
@@ -94,12 +139,13 @@ export async function sendOffer(
       token_hash: tokenHash,
       offered_at: now.toISOString(),
       deadline_at: deadline.toISOString(),
+      deadline_note: deadlineNote,
       sequence_no: sequenceNo,
     }).eq("id", offerId);
   }
 
   await notifyStoreOffer(store, orderName, lineItems, deadline, offerLinks(token));
-  await audit("offer", offerId, "offered", { store_id: store.id, deadline_at: deadline.toISOString(), group_id: groupId });
+  await audit("offer", offerId, "offered", { store_id: store.id, deadline_at: deadline.toISOString(), group_id: groupId, ...(deadlineNote ? { merknad: deadlineNote } : {}) });
 
   if (store.auto_accept) {
     // Auto-godta: kall offer-respond internt med token
@@ -209,7 +255,7 @@ async function pendingTilbud(groupId: string, storeId: string): Promise<string> 
   if (finnes) {
     if (["offered", "accepted"].includes(finnes.status)) throw new Error(`Butikken har alt tilbudet (${finnes.status}).`);
     const { error } = await db.from("offers").update({
-      status: "pending", token_hash: null, offered_at: null, deadline_at: null, responded_at: null, response_note: null,
+      status: "pending", token_hash: null, offered_at: null, deadline_at: null, deadline_note: null, extended_at: null, responded_at: null, response_note: null,
     }).eq("id", finnes.id);
     if (error) throw new Error(error.message);
     await audit("offer", finnes.id, "reopened", { var: finnes.status, svart: finnes.responded_at, merknad: finnes.response_note });
@@ -267,9 +313,9 @@ export async function refreshOrderStatus(orderId: string) {
  * to av fem linjer er et annet spørsmål. Delgruppene er nye grupper, så det kolliderer
  * ikke med tilbudet de alt har svart på.
  *
- * Returnerer true hvis gruppa faktisk ble delt opp.
+ * Returnerer true hvis gruppa faktisk ble delt opp. Med `bareAlt` bare hvis de andre butikkene kan levere alt.
  */
-async function replanGroup(group: RoutingGroupRow & { routing_orders?: { shopify_order_name?: string } }): Promise<boolean> {
+async function replanGroup(group: RoutingGroupRow & { routing_orders?: { shopify_order_name?: string } }, bareAlt = false): Promise<boolean> {
   const db = adminClient();
   const lines = group.line_items as LineItem[];
   // Én varelinje kan ikke deles. Da finnes det ingenting å planlegge om.
@@ -292,9 +338,9 @@ async function replanGroup(group: RoutingGroupRow & { routing_orders?: { shopify
   const { data: cov } = await db.rpc("store_coverage", { p_line_items: lines, p_country: land });
   const dekning = (cov ?? []).filter((c: { store_id: string }) => !utelatt.has(c.store_id));
   const rekkefolge = (await butikkerSomSenderTil(land)).filter((id: string) => !utelatt.has(id));
-  const { groups: subs, uncovered } = planGroups(lines, dekning, rekkefolge);
+  const { groups: subs, uncovered } = planMedStengte(lines, dekning, rekkefolge, await stengteButikker(), true);
 
-  if (!replanIsUseful(subs, uncovered, lines.length)) return false;
+  if (!replanIsUseful(subs, uncovered, lines.length) || (bareAlt && uncovered.length)) return false;
 
   // Splitt fulfillment orderen. Som ved inntak beholder siste del den opprinnelige.
   let remainingFoId = group.shopify_fulfillment_order_id as string | null;

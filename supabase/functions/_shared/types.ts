@@ -19,6 +19,11 @@ export interface StoreRow {
   auto_accept: boolean;
   /** Hold av garn butikken har fått tilbud om eller sagt ja til (056). */
   hold_yarn?: boolean;
+  /** Svarfristen står stille på helligdager og når butikken har stengt (060). */
+  holiday_deadlines?: boolean;
+  /** Første og siste dag butikken har stengt (ÅÅÅÅ-MM-DD). Begge eller ingen. */
+  closed_from?: string | null;
+  closed_to?: string | null;
   last_assigned_at: string | null;
   assigned_count: number;
   timeout_streak: number;

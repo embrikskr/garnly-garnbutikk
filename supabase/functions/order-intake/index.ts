@@ -12,9 +12,9 @@
  */
 import { adminClient, audit, json } from "../_shared/db.ts";
 import { getOrder, holdFulfillmentOrder, splitHeldFulfillmentOrder, verifyShopifyHmac } from "../_shared/shopify.ts";
-import { helOrdre, kanDeles, planGroups, routingCountry } from "../_shared/routing.ts";
+import { kanDeles, planMedStengte, routingCountry } from "../_shared/routing.ts";
 import { erTestordre } from "../_shared/testorder.ts";
-import { butikkerSomSenderTil, escalateGroup, makeNextOffer, refreshOrderStatus } from "../_shared/offers.ts";
+import { butikkerSomSenderTil, escalateGroup, makeNextOffer, refreshOrderStatus, stengteButikker } from "../_shared/offers.ts";
 import type { LineItem } from "../_shared/types.ts";
 import { byggLinje } from "../_shared/lines.ts";
 
@@ -187,9 +187,8 @@ async function rutDel(
   const { data: cov } = await db.rpc("store_coverage", { p_line_items: lines, p_country: land });
   const order_ = await butikkerSomSenderTil(land);
   // NB: timeout-nedvekting håndteres i qualified_stores ved selve tilbudet; her trengs bare grov rekkefølge
-  const plan = planGroups(lines, cov ?? [], order_);
   // Utenfor Norge deles ingen ordre: én butikk har alt, ellers eskaleres hele (byggeplan §15c).
-  const { groups, uncovered } = kanDeles(land) ? plan : helOrdre(plan, lines);
+  const { groups, uncovered } = planMedStengte(lines, cov ?? [], order_, await stengteButikker(), kanDeles(land));
 
   // Shopify: splitt fulfillment order hvis flere grupper. Første gruppe beholder original FO.
   let remainingFoId = fo.id;
