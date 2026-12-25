@@ -131,6 +131,10 @@ nøyaktig én variant har garnnavnet og koden, aldri mot en variant med en annen
 og bare til merket kassa oppgir når merket er kjent (Alva finnes hos både Filcolana og Solberg).
 Mystore gir fargen per variant (fargesett + fargeverdi); Duell har den i varenavnet.
 
+**Samme strekkode på flere varer i kassa (`_shared/double_barcode.ts`, fra 25.12.2026):** bare varene som heter det
+samme som fargen hos Garnly, teller. De andre har feil strekkode, og kobles som om de ikke hadde noen. Sier navnene
+ingenting, eller peker alle på en annen farge, legges de sammen som før.
+
 ---
 
 ## 6. Lagersynk til Shopify

@@ -12,7 +12,8 @@ import { adminClient, audit, json, requireInternalSecret } from "../_shared/db.t
 import { getAdapter } from "../_shared/adapters/index.ts";
 import { activateInventoryAtLocation, enableTracking, setOnHandQuantities, setStockByStoreMetafields } from "../_shared/shopify.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
-import { kunStrekkode, matchLines } from "../_shared/matching.ts";
+import { kunStrekkode } from "../_shared/matching.ts";
+import { matchStock } from "../_shared/double_barcode.ts";
 import { allRows, loadAliases } from "../_shared/pages.ts";
 import { sellableQty } from "../_shared/inventory.ts";
 import { dueCutoff, isDue, scheduleFromEnv } from "../_shared/schedule.ts";
@@ -89,7 +90,11 @@ async function syncOne(store: StoreRow, dryRun: boolean) {
       db.from("products").select("*").eq("active", true).eq("exclude_from_sync", false).order("id").range(from, to));
     // Kan aliasene ikke leses, stopper synken: uten dem ville fargene de dekker blitt satt til 0.
     const aliases = await loadAliases(db, store.id);
-    const { matched, unmatched } = matchLines(lines, products, aliases, kunStrekkode(store.pos_system));
+    const { matched, unmatched, wrongBarcode } = matchStock(lines, products, aliases, kunStrekkode(store.pos_system));
+    if (wrongBarcode.length) {
+      const navn = wrongBarcode.map((w) => `${w.line.name} (${w.line.qty}) har strekkoden til ${w.from.name}`).join("; ");
+      console.log(`[sync] ${store.name}: ${wrongBarcode.length} varer med strekkoden til et annet garn telles ikke der: ${navn}`);
+    }
 
     // Slå sammen duplikater (samme produkt kan komme flere ganger, f.eks. flere avdelinger)
     const qtyByProduct = new Map<string, number>();

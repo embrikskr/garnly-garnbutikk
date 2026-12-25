@@ -2,6 +2,17 @@
 
 Oppdatert: 2026-12-25
 
+## Samme strekkode på to garn i kassa (25.12.2026)
+- Strikkefryd har strekkoden til Merinoull KlompeLOMPE 3064, 3837, 7271 og 9052 også på Tynn Merinoull, Line 9564 på Tynn
+  Line 9564, og Vandre 08 på Vandre 20. KreStoffer har Kid-Silk 07 på 08. Synken la antallene sammen, så nettbutikken viste
+  flere nøster enn butikken har (Merinoull 3064: 33, ekte 17).
+- Rettet i `_shared/double_barcode.ts`, som `sync-store` og `match-suggest` bruker: har flere varer i kassa samme strekkode,
+  teller bare de som heter det samme som fargen. De andre kobles som om de ikke hadde strekkode, aldri tilbake til samme
+  farge. Sier navnene ingenting, eller peker alle på en annen farge, legges de sammen som før. Alias røres ikke.
+- `sync-store` skriver i loggen hvilke varer det gjelder, og `match-suggest` svarer med `wrong_barcode` (lista med `names`).
+- Den ekte rettelsen er at butikken retter strekkoden i kassa. Halvor har lista (oppgave fc3c3462).
+- Prøvd: de ekte varene i alle tre kassene (Garnkilden ingen, Strikkefryd 8, KreStoffer 1), og `double_barcode_test.ts`.
+
 ## Synken leste bare 1000 koblinger (25.12.2026)
 - KreStoffer har 1463 alias (`product_aliases`). `sync-store` leste dem uten sider, og PostgREST gir høyst 1000 rader per
   kall. Fargene som bare har alias, og som falt utenfor, ble aldri koblet: 39 farger sto som utsolgt fra 09.12.2026, enda
@@ -14,7 +25,8 @@ Oppdatert: 2026-12-25
   skrevet til Shopify på nytt.
 - Prøvd: den ekte `sync-store` mot lokal Postgres med 5470 farger og 1463 alias, tre synker etter hverandre (2300 av 2300
   koblet, ingenting endret i den andre og tredje), og med en feil på aliasene.
-- Må legges ut: `sync-store` (og `match-suggest`, `partner-preview`, `reconcile-inventory`). Se etterpå at KreStoffer har 2342.
+- `sync-store` og `match-suggest` er ute 25.12.2026 kl. 13:47 og 14:12 norsk tid: KreStoffer har 2342 koblet, og de 39 fargene
+  er på lager i Shopify. `partner-preview` og `reconcile-inventory` er ikke lagt ut på nytt ennå.
 
 ## Svarfristen på helligdager og når butikken har stengt (25.12.2026)
 - Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.

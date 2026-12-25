@@ -5,7 +5,8 @@
  *   {}                                    – alle aktive etter hverandre; går ut på tid med dagens tre butikker
  *   { "store_id": "...", "dry_run": true, "wait": true }  – regn ut, lagre ingenting
  *   { "store_id": "...", "dry_run": true, "wait": true, "names": true }  – ta med listen over koblet garn der
- *                                           navnet i kassa sier noe annet (checkNames). Uten den logges bare antallet
+ *                                           navnet i kassa sier noe annet (checkNames), og varene som har strekkoden
+ *                                           til et annet garn (double_barcode.ts). Uten den logges bare antallene
  *
  * Leser lageret fra kassa på samme måte som sync-store, men skriver bare til match_items: aldri lager,
  * aldri Shopify, aldri product_aliases. Et ja gis på admin.garnly.no (accept_matches).
@@ -14,7 +15,8 @@
  */
 import { adminClient, json, requireInternalSecret } from "../_shared/db.ts";
 import { getAdapter } from "../_shared/adapters/index.ts";
-import { kunStrekkode, matchLines } from "../_shared/matching.ts";
+import { kunStrekkode } from "../_shared/matching.ts";
+import { matchStock } from "../_shared/double_barcode.ts";
 import { checkNames, suggestLines } from "../_shared/match_suggest.ts";
 import { allRows, loadAliases } from "../_shared/pages.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
@@ -66,7 +68,7 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean, l
 
   const aliases = await loadAliases(db, store.id);
   const active = all.filter((p) => p.active);
-  const { matched, unmatched } = matchLines(lines, active, aliases, kunStrekkode(store.pos_system));
+  const { matched, unmatched, wrongBarcode } = matchStock(lines, active, aliases, kunStrekkode(store.pos_system));
 
   // Uten kassesystemets id er det ingenting å lage et alias av. Samme id to ganger: første linje gjelder.
   const byId = new Map(unmatched.filter((l) => l.external_id).map((l) => [l.external_id!, l] as const).reverse());
@@ -101,6 +103,10 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean, l
   return {
     store: store.name, lines: lines.length, matched: matched.length, unmatched: unmatched.length, drafts: draftOf.size, ...per, dry_run: dryRun,
     name_mismatch: names.length,
-    ...(listNames && { names: names.map((n) => ({ id: n.line.external_id, till: n.line.name, ean: n.line.ean, qty: n.line.qty, garnly: n.product.name, reason: n.reason })) }),
+    wrong_barcode: wrongBarcode.length,
+    ...(listNames && {
+      names: names.map((n) => ({ id: n.line.external_id, till: n.line.name, ean: n.line.ean, qty: n.line.qty, garnly: n.product.name, reason: n.reason })),
+      wrong: wrongBarcode.map((w) => ({ id: w.line.external_id, till: w.line.name, ean: w.line.ean, qty: w.line.qty, from: w.from.name, to: w.to?.name ?? null })),
+    }),
   };
 }

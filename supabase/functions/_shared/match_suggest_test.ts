@@ -123,3 +123,16 @@ Deno.test("navnekontrollen finner koblet garn der kassa sier noe annet", () => {
   assertEquals(svar("Tynn Line 9312 Bright Lime", tynnLine, { yarn: "Tynn Line", color: "9312 Bright Lime", brand: "Farger Sandnes" }), null);
   assertEquals(checkNames([{ line: { ...linje(""), name: null }, product: sky }], alle), []);
 });
+
+Deno.test("navnekontrollen leser kodene slik kassene skriver dem", () => {
+  const moss = farge("Rauma Garn", "3-tråds Strikkegarn", "761", "Mosegrønn"), hvit = farge("Rauma Garn", "Vams", null, "00 Hvit");
+  const multi = farge("Lammy Yarns", "Cotton 8/4", null, "Multi 620"), skumring = farge("Rauma Garn", "Vandre", null, "08 Skumring");
+  const alle = [moss, hvit, multi, skumring, farge("Rauma Garn", "Vandre", null, "11 Mosegrønn")];
+  const svar = (yarn: string, color: string, product: ProductRow) =>
+    checkNames([{ line: { ...linje(`${yarn} ${color}`), yarn, color }, product }], alle).map((x) => x.reason)[0] ?? null;
+  assertEquals(svar("3-tråds strikkegarn", "7/61 Mosegrønn", moss), null);
+  assertEquals(svar("Vams PT3", "V00 Hvit", hvit), null);
+  assertEquals(svar("Cotton 8/4 fra Lammy", "Cotton 8/4 Multi 620", multi), null);
+  assertEquals(svar("Vandre", "20 Mørk grå", skumring), "annen fargekode");
+  assertEquals(svar("Cotton 8/4 fra Lammy", "Cotton 8/4 Multi 621", multi), "annen fargekode");
+});

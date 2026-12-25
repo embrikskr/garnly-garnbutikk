@@ -220,6 +220,13 @@ function productColor(p: Product): Color {
   return p.color_code ? { ...c, code: codeKey(p.color_code) } : c;
 }
 
+/** Fargen i kassa, uten garnnavnet når det står der en gang til («Cotton 8/4 Multi 620»). «7/61» er 761. */
+function tillColor(line: StockLine, product: Product): Color {
+  const text = rensKassanavn(splitYarnColor(line)?.color ?? ""), yarn = product.yarn_name ?? "";
+  const color = yarn && text.toLowerCase().startsWith(yarn.toLowerCase()) ? text.slice(yarn.length) : text;
+  return colorOf(color.replace(/(\d)\/(?=\d)/g, "$1"));
+}
+
 /** «57» i kassa er «B57» hos Garnly, med mindre garnet også har en farge som bare heter 57. `codes`: alle kodene i garnet. */
 function sameCode(till: string, own: string, codes: Array<string | null>): boolean {
   return till === own || (till === codeKey(own.replace(/^[a-z]+/, "")) && !codes.includes(till));
@@ -258,10 +265,13 @@ export function checkNames(matched: Array<{ line: StockLine; product: Product }>
       out.push({ line, product, reason: "annet garn" });
       continue;
     }
-    const till = colorOf(rensKassanavn(splitYarnColor(line)?.color ?? "")), own = productColor(product);
+    const till = tillColor(line, product), own = productColor(product);
     const codes = family.map((c) => c.code);
     if (till.code) {
-      if (own.code ? !sameCode(till.code, own.code, codes) : codes.includes(till.code)) out.push({ line, product, reason: "annen fargekode" });
+      // «V00» i kassa er 00 hos Garnly, med mindre garnet også har en farge som heter V00.
+      const bare = codes.includes(till.code) ? till.code : codeKey(till.code.replace(/^[a-z]+/, ""));
+      const same = own.code ? sameCode(till.code, own.code, codes) || bare === own.code : !codes.includes(till.code);
+      if (!same) out.push({ line, product, reason: "annen fargekode" });
     } else if (till.words.length && !sameWords(till.words, own.words) && family.some((c) => sameWords(till.words, c.words))) {
       out.push({ line, product, reason: "annet fargenavn" });
     }
