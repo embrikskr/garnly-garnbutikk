@@ -1,6 +1,22 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-24
+Oppdatert: 2026-12-25
+
+## Svarfristen på helligdager og når butikken har stengt (25.12.2026)
+- Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.
+- Bryter per butikk, `stores.holiday_deadlines` (060), av for alle. Av betyr nøyaktig samme frist og ruting som før. Slås på
+  når Halvor har sagt ja på oppgaven; bryteren og «Stengt fra» og «Stengt til» ligger på admin.garnly.no › Ordrer.
+- På: fristen står stille på søndager, helligdager i landet butikken ligger i (`helligdag`, samme liste som regnearkene),
+  julaften, nyttårsaften og dagene butikken selv har stengt. 5. juni regnes som stengt i Danmark; lista gjelder også
+  regnearkene. Merknaden («Flyttet fordi det er jul.») ligger i `offers.deadline_note` og vises på kortet i panelet og i admin.
+- Går fristen ut, og ingen andre har garnet, får samme butikk én ny frist fra neste åpne dag (`offers.extended_at`). Går den
+  ut én gang til, stopper ordren under «Trenger handling» med «to ganger».
+- En stengt butikk får ikke tilbudet når åpne butikker har garnet, alene eller sammen. Har bare den stengte garnet, får den
+  tilbudet med frist når den åpner. Er det mer enn sju dager til, går ordren rett til «Trenger handling».
+- Prøvd mot lokal Postgres med alle migrasjonene, de ekte funksjonene og egen klokke: 23.12 kl. 22, 31.12 kl. 18, vanlig
+  tirsdag, ny frist, andre utløp, nei etter utløp, solgt garn, delt ordre, `hold_yarn` på, stengt butikk og begge viewene.
+  Ikke prøvd med en testordre i Shopify.
+- Må kjøres og legges ut i denne rekkefølgen: 060, så `order-intake`, `offer-respond`, `timeout-sweeper` og `admin-actions`.
 
 ## Butikken kobler til selv (24.12.2026, markedsplass trinn 1, del 4)
 - Garnly lager en lenke på admin.garnly.no › Garnbutikk › «Nye butikker» (14 dager, basen har bare en hash). Butikken åpner

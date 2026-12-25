@@ -75,9 +75,17 @@ function frist(iso) {
   const tid = min >= 60 ? `${Math.floor(min / 60)} t ${min % 60} min` : `${Math.max(1, min)} min`;
   return min < 0 ? ["Fristen er ute", "rod"] : [`Svar innen ${tid}`, min < 30 ? "rod" : min < 60 ? "gul" : ""];
 }
+/** Bare når fristen er flyttet: dagen, klokkeslettet og hvorfor. Ellers holder «Svar innen …» øverst på kortet. */
+function fristlinje(r) {
+  if (!r.deadline_note) return "";
+  const d = new Date(r.deadline_at), tz = { timeZone: "Europe/Oslo" };
+  const dag = d.toLocaleDateString("nb-NO", { ...tz, weekday: "long", day: "numeric", month: "numeric" }).replace(/\.$/, "");
+  const kl = d.toLocaleTimeString("nb-NO", { ...tz, hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+  return `<small>Svarfrist ${dag} kl. ${kl}. ${esc(r.deadline_note)}</small>`;
+}
 const kortNy = (r) => `<article class="kort ordre" data-offer="${esc(r.offer_id)}">
   <div class="hode"><b>${esc(r.order_name ?? "Ordre")}</b><span class="merke" data-frist="${esc(r.deadline_at ?? "")}"></span></div>
-  ${linjer(r.line_items)}${r.ship_city ? `<small>Sendes til ${esc(r.ship_zip ?? "")} ${esc(r.ship_city)}</small>` : ""}
+  ${fristlinje(r)}${linjer(r.line_items)}${r.ship_city ? `<small>Sendes til ${esc(r.ship_zip ?? "")} ${esc(r.ship_city)}</small>` : ""}
   <div class="to"><button class="knapp lys" data-svar="decline">Avslå</button><button class="knapp" data-svar="accept">Godta</button></div></article>`;
 
 /** Kortet i «Skal pakkes». En ordre som er sendt, men ikke slått ut i kassa, blir stående her til den er det. */
