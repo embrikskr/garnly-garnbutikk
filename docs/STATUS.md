@@ -12,6 +12,8 @@ Oppdatert: 2026-12-25
 - `sync-store` skriver i loggen hvilke varer det gjelder, og `match-suggest` svarer med `wrong_barcode` (lista med `names`).
 - Den ekte rettelsen er at butikken retter strekkoden i kassa. Halvor har lista (oppgave fc3c3462).
 - Prøvd: de ekte varene i alle tre kassene (Garnkilden ingen, Strikkefryd 8, KreStoffer 1), og `double_barcode_test.ts`.
+- `sync-store` er ute 25.12 kl. 14:12 norsk tid. Etterpå endret bare de ventede fargene seg: åtte hos Strikkefryd, Kid-Silk 07
+  hos KreStoffer (60 → 30) og ingen hos Garnkilden. Tallene i Shopify er de samme som i basen.
 
 ## Synken leste bare 1000 koblinger (25.12.2026)
 - KreStoffer har 1463 alias (`product_aliases`). `sync-store` leste dem uten sider, og PostgREST gir høyst 1000 rader per
@@ -25,8 +27,8 @@ Oppdatert: 2026-12-25
   skrevet til Shopify på nytt.
 - Prøvd: den ekte `sync-store` mot lokal Postgres med 5470 farger og 1463 alias, tre synker etter hverandre (2300 av 2300
   koblet, ingenting endret i den andre og tredje), og med en feil på aliasene.
-- `sync-store` og `match-suggest` er ute 25.12.2026 kl. 13:47 og 14:12 norsk tid: KreStoffer har 2342 koblet, og de 39 fargene
-  er på lager i Shopify. `partner-preview` og `reconcile-inventory` er ikke lagt ut på nytt ennå.
+- Ute 25.12.2026 fra kl. 13:47 norsk tid: `sync-store`, `match-suggest`, `reconcile-inventory` og `partner-preview`. KreStoffer
+  har 2341 koblet, og de 39 fargene er på lager i Shopify.
 
 ## Svarfristen på helligdager og når butikken har stengt (25.12.2026)
 - Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.
@@ -96,14 +98,17 @@ Oppdatert: 2026-12-25
   (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
   garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
-- Bedre forslag (25.12, IKKE lagt ut): KlompeLOMPE bare når kassa også sier det, og aldri en farge butikken alt har (Halvor
-  25.12). Koden leses også når den bare står i fargenavnet hos oss («SFN41 Grå melert», hver fjerde farge), og «403 Grå» leses
-  ikke lenger som 403 gram. Prøvd på de 5 020 varene i basen som ikke er pinner, stoff og lignende: 39 nye forslag, blant dem
-  åtte farger med 196 nøster hos Strikkefryd (sju i Tumi og Lun Merino 18). Et menneske må fortsatt si ja.
+- Bedre forslag (ute 25.12): KlompeLOMPE bare når kassa også sier det (Halvor 25.12). En farge butikken alt har, foreslås bare
+  når både koden og fargenavnet er likt («Finull PT2 4306 Lys Lilla» og «Vams PT3 25 Gul» hos Strikkefryd; PT2 og PT3 er Raumas
+  nummer på garnet). Koden leses også når den bare står i fargenavnet hos oss («SFN41 Grå melert», hver fjerde farge), og
+  «403 Grå» leses ikke lenger som 403 gram. Strikkefryd har nå ti forslag med 218 nøster (sju i Tumi, Lun Merino 18, Finull 4306
+  og Vams 25), Garnkilden fem og KreStoffer rundt 90. Et menneske må fortsatt si ja.
 - Navnekontroll av garn som alt er koblet (`checkNames`): sier kassa et annet garn eller en annen farge enn Garnly, står
   strekkoden trolig på feil farge hos oss. Prøvd på alle 2 329 fargene Garnkilden har koblet på strekkode: seks avvik, alle ekte
   (Tynn Line 9312 og 9523, Mitu 4941, Tumi 1900, 2230 og 7255). Bevisst feilkoblede farger fanges i 3 760 av 3 761 tilfeller.
-  Strikkefryd og KreStoffer kan først kontrolleres når `match-suggest` er lagt ut: kall den med `names` og `dry_run`.
+  Strikkefryd: Finull 4105 og 4186 har byttet strekkode i kassa, og åtte garn har strekkoden til et annet (se øverst). Kall
+  `match-suggest` med `names` og `dry_run` for å kontrollere på nytt.
+
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
   med dato og klokkeslett. Ni språk (`_shared/withdrawal_texts.ts`). Publisert etter ja fra Embrik; rådgiver har ikke sett teksten.

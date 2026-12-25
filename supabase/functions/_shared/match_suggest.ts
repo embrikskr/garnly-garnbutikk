@@ -182,7 +182,8 @@ function findColor(line: StockLine, name: string, yarns: Yarn[], linked: Set<str
   const cands: Suggestion[] = [];
   for (const y of yarns) {
     const at = text.findIndex((_, i) => y.words.every((x, n) => text[i + n] === x));
-    const rest = text.slice(at + y.words.length).filter((x) => !y.brand.includes(x));
+    // «Finull PT2 4306»: PT2 er garnets nummer hos Rauma, ikke fargen.
+    const rest = text.slice(at + y.words.length).filter((x) => !y.brand.includes(x) && !/^pt\d+$/.test(x));
     const codeAt = rest.findIndex((x) => /\d/.test(x));
     // Et ord mellom garnet og koden er et annet garn: «Alpakka Wool 512» er ikke Alpakka 512.
     const code = codeAt >= 0 && rest.slice(0, codeAt).every((x) => x === "utgående") ? codeKey(rest[codeAt]) : null;
@@ -197,8 +198,8 @@ function findColor(line: StockLine, name: string, yarns: Yarn[], linked: Set<str
       const ean = normGtin(p.ean);
       if (gtin && ean && gtin !== ean) {
         // En farge kan ha fått ny strekkode, men koden kan også være brukt om igjen på en annen farge.
-        // Har butikken alt fargen koblet, er dette trolig en annen farge med feil navn i kassa.
-        if (same && !linked.has(p.id)) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
+        // Har butikken alt fargen koblet, er dette trolig en annen farge, med mindre fargenavnet også er likt.
+        if (same && (sameColor || !linked.has(p.id))) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
       } else if (same) cands.push({ product: p, via: "garn+kode", score: sameColor ? 0.95 : 0.85 });
       else cands.push({ product: p, via: "garn+fargenavn", score: 0.8 });
     }

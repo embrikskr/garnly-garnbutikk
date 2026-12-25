@@ -53,6 +53,17 @@ Deno.test("en farge butikken alt har koblet, foreslås ikke for en vare med en a
   assertEquals(suggestLines([l], [f], new Set([f.id]))[0].kind, "farge_mangler");
 });
 
+Deno.test("er både koden og fargenavnet likt, foreslås den selv om butikken alt har fargen koblet", () => {
+  // Strikkefryd har «Finull PT2 4306 Lys Lilla» med butikkens egen strekkode. PT2 er garnets nummer hos Rauma.
+  const f = farge("Rauma Garn", "Finull", "4306", "Lys lilla", "7045840004057");
+  const g = farge("Rauma Garn", "Vams", null, "25 Gul", "7045840002596");
+  const svar = (name: string, ean: string) => suggestLines([linje(name, ean)], [f, g], new Set([f.id, g.id]))[0].suggestion;
+  assertEquals([svar("Finull PT2 4306 Lys Lilla", "7000001003065")?.product.id, svar("Finull PT2 4306 Lys Lilla", "7000001003065")?.score], [f.id, 0.8]);
+  assertEquals(svar("Vams PT3 25 Gul", "7000002003057")?.product.id, g.id);
+  assertEquals(svar("Vams PT3 25 Rød", "7000002003057"), null);
+  assertEquals(svar("Vams PT3 269 Lys turkis", "7000001003058"), null);
+});
+
 Deno.test("fargenavnet holder når Garnly ikke har kode", () => {
   assertEquals(ett(linje("Drops Daisy garn Mørkebrun")).suggestion?.via, "garn+fargenavn");
   assertEquals(ett(linje("Drops Daisy garn Mørk brun melert")).suggestion, null);
