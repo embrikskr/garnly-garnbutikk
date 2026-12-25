@@ -127,7 +127,7 @@ async function loadColorValues(store: StoreRow, secrets: Record<string, string>,
   const kjent = new Set<string>();
   let eldst: number | null = null;
   for (let from = 0;; from += 1000) {
-    const { data, error } = await db.from("pos_catalog").select("pos_id, name, updated_at").eq("source", source).range(from, from + 999);
+    const { data, error } = await db.from("pos_catalog").select("pos_id, name, updated_at").eq("source", source).order("pos_id").range(from, from + 999);
     if (error) {
       console.error(`[mystore] ${store.name}: kunne ikke lese fargeverdier, synker uten farger: ${error.message}`);
       return map;

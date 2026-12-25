@@ -131,6 +131,10 @@ nøyaktig én variant har garnnavnet og koden, aldri mot en variant med en annen
 og bare til merket kassa oppgir når merket er kjent (Alva finnes hos både Filcolana og Solberg).
 Mystore gir fargen per variant (fargesett + fargeverdi); Duell har den i varenavnet.
 
+**Samme strekkode på flere varer i kassa (`_shared/double_barcode.ts`, fra 25.12.2026):** bare varene som heter det
+samme som fargen hos Garnly, teller. De andre har feil strekkode, og kobles som om de ikke hadde noen. Sier navnene
+ingenting, eller peker alle på en annen farge, legges de sammen som før.
+
 ---
 
 ## 6. Lagersynk til Shopify
@@ -183,6 +187,8 @@ Per gruppe: kandidater sorteres med spørringen fra `Garnly_Ordrefordeling_Logik
 ### 8.4 Frist
 Konfig `offer_ttl_hours` (5 fra 08.10.2026, startet på 3) og `business_hours` per butikk. Fristen løper kun i åpningstid; et tilbud sendt kl. 17 med stengt kl. 18 fortsetter kl. 10 neste dag. Kunden får uansett ordrebekreftelse med en gang og en forventet leveringstid som tar høyde for dette.
 
+Fra 25.12.2026, bak bryteren `stores.holiday_deadlines` per butikk: fristen står også stille på søndager, helligdager i butikkens land, julaften, nyttårsaften og dagene butikken selv har stengt (`closed_from`–`closed_to`). Hvorfor den er flyttet, står i `offers.deadline_note`.
+
 ### 8.5 Aksept
 `offer-respond` (signert engangs-token i lenken):
 1. Sjekk at tilbudet fortsatt er `offered`.
@@ -192,7 +198,7 @@ Konfig `offer_ttl_hours` (5 fra 08.10.2026, startet på 3) og `business_hours` p
 5. Status `assigned`, kvittering til butikken.
 
 ### 8.6 Avslag, timeout, kansellering
-Som i juli-dokumentet: avslag → neste kandidat uten straff. `timeout-sweeper` (pg_cron hvert minutt) markerer utløpte tilbud, øker `timeout_streak`, går videre. `orders/cancelled` avbryter aktive tilbud. Tom kø → `escalated`.
+Som i juli-dokumentet: avslag → neste kandidat uten straff. `timeout-sweeper` (pg_cron hvert minutt) markerer utløpte tilbud, øker `timeout_streak`, går videre. `orders/cancelled` avbryter aktive tilbud. Tom kø → `escalated`. Med `holiday_deadlines` på får butikken som ikke svarte, først én ny frist neste åpne dag hvis den fortsatt har garnet, og en stengt butikk får ikke tilbud når åpne butikker har alt.
 
 ---
 

@@ -61,14 +61,17 @@ export function planGroups(lines: LineItem[], coverage: Coverage[], storeOrder: 
 /**
  * Frist i åpningstid. business_hours: {"mon":["10:00","17:00"], "sun":null}
  * Tidssone: Europe/Oslo. Returnerer tidspunktet fristen utløper.
+ * `stengt` spørres om hver dag fristen ellers ville løpt (se svarfrist). Uten den teller bare åpningstidene.
  */
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+type Dag = { y: number; m: number; d: number; weekday: number };
 
 export function deadlineWithinBusinessHours(
   from: Date,
   ttlHours: number,
   hours: Record<string, [string, string] | null>,
   tz = "Europe/Oslo",
+  stengt?: (dag: Dag) => boolean,
 ): Date {
   let remainingMs = ttlHours * 3600 * 1000;
   let t = new Date(from);
@@ -78,8 +81,8 @@ export function deadlineWithinBusinessHours(
     if (!spec) { t = nextDayStart(t, tz); continue; }
     const [open, close] = spec.map(parseHm);
     const nowMin = local.hour * 60 + local.minute;
+    if (nowMin >= close || stengt?.(local)) { t = nextDayStart(t, tz); continue; }
     if (nowMin < open) { t = atLocalTime(t, open, tz); continue; }
-    if (nowMin >= close) { t = nextDayStart(t, tz); continue; }
     const untilCloseMs = (close - nowMin) * 60 * 1000 - local.second * 1000;
     if (remainingMs <= untilCloseMs) return new Date(t.getTime() + remainingMs);
     remainingMs -= untilCloseMs;
@@ -88,11 +91,22 @@ export function deadlineWithinBusinessHours(
   return new Date(t.getTime() + Math.max(0, remainingMs));
 }
 
+const FASTE: Record<string, Record<string, string>> = {
+  NO: { "1-1": "nyttår", "5-1": "1. mai", "5-17": "17. mai", "12-25": "jul", "12-26": "jul" },
+  // Grunnlovsdagen er lukkedag etter lukkeloven, som helligdagene. 1. mai er det ikke.
+  DK: { "1-1": "nyttår", "6-5": "grunnlovsdag", "12-25": "jul", "12-26": "jul" },
+};
+
 /** Røde dager butikkene holder stengt i Norge og Danmark. Andre land: ingen, til vi har en butikk der. */
 export function erHelligdag(y: number, m: number, d: number, land: string): boolean {
-  const NO = land === "NO";
-  if (!NO && land !== "DK") return false;
-  if (["1-1", "12-25", "12-26", ...(NO ? ["5-1", "5-17"] : [])].includes(`${m}-${d}`)) return true;
+  return helligdag(y, m, d, land) !== null;
+}
+
+/** Hva helligdagen heter («jul», «påske»), eller null på en vanlig dag. */
+export function helligdag(y: number, m: number, d: number, land: string): string | null {
+  const faste = FASTE[land];
+  if (!faste) return null;
+  if (faste[`${m}-${d}`]) return faste[`${m}-${d}`];
   // Første påskedag (gregoriansk).
   const a = y % 19, b = Math.floor(y / 100), c = y % 100;
   const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
@@ -100,8 +114,55 @@ export function erHelligdag(y: number, m: number, d: number, land: string): bool
   const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
   const paske = Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1);
   // Skjærtorsdag, langfredag, påskedagene, Kristi himmelfartsdag og pinsedagene.
-  return [-3, -2, 0, 1, 39, 49, 50].includes(Math.round((Date.UTC(y, m - 1, d) - paske) / 86_400_000));
+  const etter = Math.round((Date.UTC(y, m - 1, d) - paske) / 86_400_000);
+  return [-3, -2, 0, 1].includes(etter) ? "påske" : etter === 39 ? "Kristi himmelfartsdag" : [49, 50].includes(etter) ? "pinse" : null;
 }
+
+/** Det svarfristen trenger å vite om butikken. */
+export interface Fristbutikk {
+  offer_ttl_hours: number;
+  business_hours: Record<string, [string, string] | null>;
+  country?: string | null;
+  holiday_deadlines?: boolean | null;
+  closed_from?: string | null;
+  closed_to?: string | null;
+}
+
+/**
+ * Svarfristen for et tilbud (byggeplan §8.4). Uten `holiday_deadlines` teller bare åpningstidene, som før.
+ *
+ * Med den står fristen også stille på søndager og helligdager i landet, på julaften og nyttårsaften, og når butikken selv har
+ * stengt (`closed_from`–`closed_to`, begge dagene med). `merknad` sier hvorfor fristen er flyttet, og er null når den ikke er
+ * det. `stengt` er sant når butikkens egen stenging flyttet den. REN logikk.
+ */
+export function svarfrist(fra: Date, butikk: Fristbutikk): { frist: Date; merknad: string | null; stengt: boolean } {
+  const timer = Number(butikk.offer_ttl_hours);
+  if (!butikk.holiday_deadlines) {
+    return { frist: deadlineWithinBusinessHours(fra, timer, butikk.business_hours), merknad: null, stengt: false };
+  }
+  const land = routingCountry(butikk.country);
+  const grunner = new Set<string>();
+  let stengt = false;
+  const frist = deadlineWithinBusinessHours(fra, timer, butikk.business_hours, undefined, ({ y, m, d, weekday }) => {
+    const dato = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    if (butikk.closed_from && butikk.closed_to && dato >= butikk.closed_from && dato <= butikk.closed_to) return stengt = true;
+    const aften = FASTE[land] && m === 12 ? { 24: "jul", 31: "nyttår" }[d] : undefined;
+    const grunn = helligdag(y, m, d, land) ?? aften;
+    if (grunn) grunner.add(grunn);
+    return !!grunn || weekday === 0;
+  });
+  const hvorfor = [
+    grunner.size ? `det er ${[...grunner].join(", ").replace(/, ([^,]*)$/, " og $1")}` : "",
+    stengt ? `butikken har stengt til og med ${kortDato(butikk.closed_to!)}` : "",
+  ].filter(Boolean);
+  return { frist, merknad: hvorfor.length ? `Flyttet fordi ${hvorfor.join(", og ")}.` : null, stengt };
+}
+
+/** «2027-01-10» → «10.1». */
+export const kortDato = (iso: string): string => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}`;
+
+/** Midnatt etter `d`: en ny frist gis fra neste dag, ikke fra resten av dagen som ble brukt opp. */
+export const nesteDag = (d: Date): Date => nextDayStart(d, "Europe/Oslo");
 
 /**
  * Millisekunder fra `from` til `to` uten døgnene butikken har stengt: dagene uten åpningstid i business_hours, og helligdagene
@@ -188,6 +249,68 @@ export function storesToReoffer(qualifiedIds: string[], offers: Array<{ store_id
     offers.filter((o) => ["declined", "pending", "offered", "accepted"].includes(o.status)).map((o) => o.store_id),
   );
   return qualifiedIds.filter((id) => !utelatt.has(id));
+}
+
+/** Butikker som selv har stengt, og om det er for lenge til at en betalt ordre kan vente på dem. */
+export type Stengte = Map<string, { til: string; lenge: boolean }>;
+
+/** Så lenge kan en ordre vente på en butikk som har stengt, før Garnly må avgjøre den. */
+const MAKS_VENT_MS = 7 * 86_400_000;
+
+/** Butikkene som har stengt «nå»: de der stengingen flytter fristen til et tilbud som sendes nå. REN logikk. */
+export function finnStengte(butikker: Array<Fristbutikk & { id: string }>, na: Date): Stengte {
+  const ut: Stengte = new Map();
+  for (const b of butikker) {
+    const f = svarfrist(na, b);
+    if (f.stengt) ut.set(b.id, { til: b.closed_to!, lenge: f.frist.getTime() - na.getTime() > MAKS_VENT_MS });
+  }
+  return ut;
+}
+
+/** Rekkefølgen butikkene spørres i: de som har stengt, sist, og de som har stengt lenge, ikke. REN logikk. */
+export function apneForst(ids: string[], stengte: Stengte): string[] {
+  return [...ids.filter((id) => !stengte.has(id)), ...ids.filter((id) => stengte.get(id)?.lenge === false)];
+}
+
+/**
+ * planGroups når noen butikker har stengt: kan de åpne levere alt, alene eller sammen, planlegges ordren på dem, og de stengte
+ * står bare bakerst i køen. Ellers er alle med som før. `delbar` er kanDeles(land). REN logikk.
+ */
+export function planMedStengte(
+  lines: LineItem[],
+  coverage: Coverage[],
+  storeOrder: string[],
+  stengte: Stengte,
+  delbar: boolean,
+): { groups: Group[]; uncovered: LineItem[] } {
+  const plan = (cov: Coverage[], rekkefolge: string[]) => {
+    const p = planGroups(lines, cov, rekkefolge);
+    return delbar ? p : helOrdre(p, lines);
+  };
+  if (!stengte.size) return plan(coverage, storeOrder);
+  const sist = [...storeOrder.filter((id) => !stengte.has(id)), ...storeOrder.filter((id) => stengte.has(id))];
+  const apne = plan(coverage.filter((c) => !stengte.has(c.store_id)), sist);
+  if (!apne.groups.length || apne.uncovered.length) return plan(coverage, sist);
+  const har = new Set(coverage.map((c) => `${c.store_id} ${c.product_id}`));
+  for (const g of apne.groups) {
+    g.candidates.push(...sist.filter((id) => stengte.has(id) && g.line_items.every((li) => har.has(`${id} ${li.product_id}`))));
+  }
+  return apne;
+}
+
+/**
+ * Butikken som får en ny frist når fristen gikk ut og ingen andre har garnet (byggeplan §8.6): den som sist lot den gå ut, og
+ * fortsatt har garnet. Bare for butikker med `holiday_deadlines`, og bare én gang per gruppe. Null når ordren skal til Garnly.
+ * REN logikk.
+ */
+export function nyFristTil(
+  tilbud: Array<{ store_id: string; status: string; deadline_at: string | null; extended_at: string | null; holiday_deadlines: boolean }>,
+  qualifiedIds: string[],
+  stengte: Stengte,
+): string | null {
+  if (tilbud.some((o) => o.extended_at)) return null;
+  const kan = tilbud.filter((o) => o.status === "expired" && o.holiday_deadlines && qualifiedIds.includes(o.store_id) && !stengte.get(o.store_id)?.lenge);
+  return kan.sort((a, b) => (b.deadline_at ?? "").localeCompare(a.deadline_at ?? ""))[0]?.store_id ?? null;
 }
 
 /** Landet Garnly selger fra når ordren ikke sier noe annet. */

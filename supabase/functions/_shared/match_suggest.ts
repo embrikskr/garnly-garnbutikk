@@ -7,7 +7,7 @@
  * gode, blir det ikke noe forslag.
  */
 import type { ProductRow, StockLine } from "./types.ts";
-import { brandHint, codeKey, foldKey, splitYarnColor } from "./matching.ts";
+import { brandHint, codeKey, foldKey, rensKassanavn, splitYarnColor } from "./matching.ts";
 
 export type SuggestVia = "strekkode" | "garn+kode" | "garn+fargenavn" | "annen strekkode";
 /**
@@ -41,15 +41,17 @@ export function normGtin(raw: string | null | undefined): string | null {
 /** Ord som ikke skiller ett garn fra et annet. */
 const FYLL = new Set(["garn", "yarn", "farge", "farger", "farve", "fg", "nr", "g", "gr", "gram", "fra", "design"]);
 
+/** Vekten i navnet: «Snefnug 25 g». Ikke \b etter «gr»: å og ø er ikke bokstaver for den, og «41 Grå» ble 41 gram. */
+const VEKT = /(\d+)\s*(?:g|gr|gram)(?![\p{L}\p{N}])/giu;
+
 function words(s: string): string[] {
-  return s.toLowerCase().replace(/(\d+)\s*(?:g|gr|gram)\b/g, " ").split(/[^\p{L}\p{N}]+/u).map(foldKey)
-    .filter((o) => o && !FYLL.has(o));
+  return s.toLowerCase().replace(VEKT, " ").split(/[^\p{L}\p{N}]+/u).map(foldKey).filter((o) => o && !FYLL.has(o));
 }
 
-/** Vekten i navnet: «Snefnug 25 g» → 25. */
+/** «Snefnug 25 g» → 25. */
 function gramsOf(s: string): number | null {
-  const m = /(\d{2,4})\s*(?:g|gr|gram)\b/i.exec(s);
-  return m ? Number(m[1]) : null;
+  const m = [...s.matchAll(VEKT)].map((x) => x[1]).find((x) => x.length >= 2 && x.length <= 4);
+  return m ? Number(m) : null;
 }
 
 /**
@@ -77,28 +79,21 @@ export function notYarnGroup(name: string): string | null {
   return IKKE_GARN.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
-interface Yarn { words: string[]; brand: string[]; brandKey: string; label: string; colors: Product[] }
+/** Fargen delt i kode og ord: «314-Rød» → 314 og rød. */
+interface Color { code: string | null; words: string[] }
+interface Yarn { words: string[]; brand: string[]; brandKey: string; label: string; family: string; colors: Array<{ product: Product; color: Color }> }
 
-export function suggestLines(lines: StockLine[], products: Product[]): SuggestedItem[] {
+/** `linked`: fargene butikken alt har koblet (product.id). */
+export function suggestLines(lines: StockLine[], products: Product[], linked: Set<string> = new Set()): SuggestedItem[] {
   const byGtin = new Map<string, Set<Product>>();
-  const yarns = new Map<string, Yarn>();
-  const brands = [...new Set(products.map((p) => p.brand ? foldKey(p.brand) : "").filter(Boolean))];
   for (const p of products) {
     const g = normGtin(p.ean);
     if (g) (byGtin.get(g) ?? byGtin.set(g, new Set()).get(g)!).add(p);
-    const w = words(p.yarn_name ?? "");
-    if (!w.length) continue;
-    const key = `${p.brand}|${p.yarn_name}`;
-    if (!yarns.has(key)) {
-      yarns.set(key, { words: w, brand: words(p.brand ?? ""), brandKey: foldKey(p.brand ?? ""), label: labelOf(p), colors: [] });
-    }
-    yarns.get(key)!.colors.push(p);
   }
-  const byWord = new Map<string, Yarn[]>();
-  for (const y of yarns.values()) (byWord.get(y.words[0]) ?? byWord.set(y.words[0], []).get(y.words[0])!).push(y);
+  const { byWord, brands } = indexYarns(products);
 
   return lines.map((line): SuggestedItem => {
-    const name = [line.yarn && !line.name?.includes(line.yarn) ? line.yarn : "", line.name ?? ""].join(" ").trim();
+    const name = fullName(line);
     const gtin = normGtin(line.ean);
     const hits = gtin ? byGtin.get(gtin) : undefined;
     if (hits?.size === 1) {
@@ -111,7 +106,7 @@ export function suggestLines(lines: StockLine[], products: Product[]): Suggested
     const brand = brandHint(line.brand, brands);
     const known = name ? findYarns(name, byWord, brand) : [];
     if (known.length) {
-      const suggestion = findColor(line, name, known);
+      const suggestion = findColor(line, name, known, linked);
       if (suggestion) return { line, kind: "forslag", suggestion, group: labelOf(suggestion.product) };
       // Uten kode eller fargenavn etter garnet er det ofte noe annet («Finull modeller»).
       if (known.length === 1 || brand) return { line, kind: "farge_mangler", suggestion: null, group: known[0].label };
@@ -122,6 +117,36 @@ export function suggestLines(lines: StockLine[], products: Product[]): Suggested
       /garn\b|\bull\b|\buld\b|alpa(?:kk?|c)a|mohair|merino|cashmere/i.test(name);
     return { line, kind: split && looksLikeYarn ? "garn" : "usikker", suggestion: null, group: label };
   });
+}
+
+/** Garnene etter første ord i navnet, og merkene Garnly har. */
+function indexYarns(products: Product[]): { byWord: Map<string, Yarn[]>; brands: string[] } {
+  const yarns = new Map<string, Yarn>();
+  for (const p of products) {
+    const w = words(p.yarn_name ?? "");
+    if (!w.length) continue;
+    const key = `${p.brand}|${p.yarn_name}`;
+    if (!yarns.has(key)) {
+      yarns.set(key, { words: w, brand: words(p.brand ?? ""), brandKey: foldKey(p.brand ?? ""), label: labelOf(p), family: familyOf(p), colors: [] });
+    }
+    yarns.get(key)!.colors.push({ product: p, color: productColor(p) });
+  }
+  const byWord = new Map<string, Yarn[]>();
+  const add = (y: Yarn) => (byWord.get(y.words[0]) ?? byWord.set(y.words[0], []).get(y.words[0])!).push(y);
+  for (const y of yarns.values()) {
+    add(y);
+    if (y.words.length > 1) add({ ...y, words: [y.words.join("")] }); // «BabyMerino» er Baby Merino
+  }
+  return { byWord, brands: [...new Set(products.map((p) => p.brand ? foldKey(p.brand) : "").filter(Boolean))] };
+}
+
+/** Sandnes og Garnly skriver utgaven i garnnavnet, kassa gjør det ofte ikke: «Sunday 9581» er SUNDAY PetiteKnit 9581. */
+function familyOf(p: Product): string {
+  return `${foldKey(p.brand ?? "")}|${words(p.yarn_name ?? "").filter((x) => x !== "petiteknit" && x !== "klompelompe").join(" ")}`;
+}
+
+function fullName(line: StockLine): string {
+  return [line.yarn && !line.name?.includes(line.yarn) ? line.yarn : "", line.name ?? ""].join(" ").trim();
 }
 
 function labelOf(p: Product): string {
@@ -135,7 +160,7 @@ function labelOf(p: Product): string {
  * vinner, så «Tynn Merinoull» aldri blir Merinoull.
  */
 function findYarns(name: string, byWord: Map<string, Yarn[]>, brand: string | null): Yarn[] {
-  const text = words(name);
+  const text = words(rensKassanavn(name));
   const out: Yarn[] = [];
   for (const w of new Set(text)) {
     for (const y of byWord.get(w) ?? []) {
@@ -149,27 +174,33 @@ function findYarns(name: string, byWord: Map<string, Yarn[]>, brand: string | nu
   return out.filter((y) => y.words.length === longest);
 }
 
-function findColor(line: StockLine, name: string, yarns: Yarn[]): Suggestion | null {
-  const text = words(name), grams = gramsOf(name), gtin = normGtin(line.ean);
+/** Sandnes bruker samme kode på to ulike farger: Merinoull 2650 finnes som vanlig farge og som KlompeLOMPE. */
+const UTGAVE = /klompelompe/i;
+
+function findColor(line: StockLine, name: string, yarns: Yarn[], linked: Set<string>): Suggestion | null {
+  const text = words(rensKassanavn(name)), grams = gramsOf(name), gtin = normGtin(line.ean);
   const cands: Suggestion[] = [];
   for (const y of yarns) {
     const at = text.findIndex((_, i) => y.words.every((x, n) => text[i + n] === x));
-    const rest = text.slice(at + y.words.length).filter((x) => !y.brand.includes(x));
+    // «Finull PT2 4306»: PT2 er garnets nummer hos Rauma, ikke fargen.
+    const rest = text.slice(at + y.words.length).filter((x) => !y.brand.includes(x) && !/^pt\d+$/.test(x));
     const codeAt = rest.findIndex((x) => /\d/.test(x));
     // Et ord mellom garnet og koden er et annet garn: «Alpakka Wool 512» er ikke Alpakka 512.
     const code = codeAt >= 0 && rest.slice(0, codeAt).every((x) => x === "utgående") ? codeKey(rest[codeAt]) : null;
-    for (const p of y.colors) {
+    const color = rest.filter((x) => !/\d/.test(x));
+    const codes = y.colors.map((c) => c.color.code);
+    for (const { product: p, color: own } of y.colors) {
       if (grams && p.grams && grams !== p.grams) continue; // 25 g og 50 g er ulike varer
-      const color = words(p.color_name ?? "");
-      const sameColor = color.length > 0 && color.length === rest.filter((x) => !/^\d+$/.test(x)).length &&
-        color.every((x) => rest.includes(x));
-      const sameCode = code !== null && p.color_code !== null && codeKey(p.color_code) === code;
-      if (!sameCode && !(sameColor && (code === null || p.color_code === null || !/\d/.test(p.color_code)))) continue;
-      const own = normGtin(p.ean);
-      if (gtin && own && gtin !== own) {
+      if (UTGAVE.test(name) !== UTGAVE.test(p.name)) continue;
+      const sameColor = own.words.length > 0 && sameWords(own.words, color);
+      const same = code !== null && own.code !== null && sameCode(code, own.code, codes);
+      if (!same && !(sameColor && (code === null || own.code === null || !/\d/.test(own.code)))) continue;
+      const ean = normGtin(p.ean);
+      if (gtin && ean && gtin !== ean) {
         // En farge kan ha fått ny strekkode, men koden kan også være brukt om igjen på en annen farge.
-        if (sameCode) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
-      } else if (sameCode) cands.push({ product: p, via: "garn+kode", score: sameColor ? 0.95 : 0.85 });
+        // Har butikken alt fargen koblet, er dette trolig en annen farge, med mindre fargenavnet også er likt.
+        if (same && (sameColor || !linked.has(p.id))) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
+      } else if (same) cands.push({ product: p, via: "garn+kode", score: sameColor ? 0.95 : 0.85 });
       else cands.push({ product: p, via: "garn+fargenavn", score: 0.8 });
     }
   }
@@ -178,6 +209,73 @@ function findColor(line: StockLine, name: string, yarns: Yarn[]): Suggestion | n
   return cands[0];
 }
 
+/** «314-Rød» → kode 314 og ordet rød. */
+function colorOf(text: string): Color {
+  const w = words(text), code = w.find((x) => /\d/.test(x));
+  return { code: code ? codeKey(code) : null, words: w.filter((x) => !/\d/.test(x)) };
+}
+
+/** Hver fjerde farge hos Garnly har koden bare i fargenavnet: «SFN41 Grå melert», «B57 Blå». */
+function productColor(p: Product): Color {
+  const c = colorOf(p.color_name ?? "");
+  return p.color_code ? { ...c, code: codeKey(p.color_code) } : c;
+}
+
+/** Fargen i kassa, uten garnnavnet når det står der en gang til («Cotton 8/4 Multi 620»). «7/61» er 761. */
+function tillColor(line: StockLine, product: Product): Color {
+  const text = rensKassanavn(splitYarnColor(line)?.color ?? ""), yarn = product.yarn_name ?? "";
+  const color = yarn && text.toLowerCase().startsWith(yarn.toLowerCase()) ? text.slice(yarn.length) : text;
+  return colorOf(color.replace(/(\d)\/(?=\d)/g, "$1"));
+}
+
+/** «57» i kassa er «B57» hos Garnly, med mindre garnet også har en farge som bare heter 57. `codes`: alle kodene i garnet. */
+function sameCode(till: string, own: string, codes: Array<string | null>): boolean {
+  return till === own || (till === codeKey(own.replace(/^[a-z]+/, "")) && !codes.includes(till));
+}
+
+function sameWords(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((x) => b.includes(x));
+}
+
 function sameBrand(a: string, b: string): boolean {
   return a === b || a.startsWith(b) || b.startsWith(a);
+}
+
+// ---------------------------------------------------------------- navnekontroll av det som alt er koblet
+//
+// Synken kobler på strekkoden. Står strekkoden på feil farge hos Garnly, kobles nøstet til den fargen, og
+// ingenting ser galt ut: Line 9312 lå som Tynn Line 9312 fram til desember 2026. Kassa har et navn også, og
+// det er skrevet uten å vite hva Garnly har. Sier det noe annet, skal et menneske se på det.
+
+export type MismatchReason = "annet garn" | "annen fargekode" | "annet fargenavn";
+export interface NameMismatch { line: StockLine; product: Product; reason: MismatchReason }
+
+/** Garn som er koblet, der navnet i kassa peker på et annet garn eller en annen farge. Endrer ingenting. */
+export function checkNames(matched: Array<{ line: StockLine; product: Product }>, products: Product[]): NameMismatch[] {
+  const { byWord, brands } = indexYarns(products);
+  const families = new Map<string, Color[]>();
+  for (const y of new Set([...byWord.values()].flat())) {
+    families.set(y.family, [...families.get(y.family) ?? [], ...y.colors.map((c) => c.color)]);
+  }
+  const out: NameMismatch[] = [];
+  for (const { line, product } of matched) {
+    const family = families.get(familyOf(product)), name = fullName(line);
+    if (!name || !family) continue;
+    const known = findYarns(name, byWord, brandHint(line.brand, brands));
+    if (known.length && !known.some((y) => y.family === familyOf(product))) {
+      out.push({ line, product, reason: "annet garn" });
+      continue;
+    }
+    const till = tillColor(line, product), own = productColor(product);
+    const codes = family.map((c) => c.code);
+    if (till.code) {
+      // «V00» i kassa er 00 hos Garnly, med mindre garnet også har en farge som heter V00.
+      const bare = codes.includes(till.code) ? till.code : codeKey(till.code.replace(/^[a-z]+/, ""));
+      const same = own.code ? sameCode(till.code, own.code, codes) || bare === own.code : !codes.includes(till.code);
+      if (!same) out.push({ line, product, reason: "annen fargekode" });
+    } else if (till.words.length && !sameWords(till.words, own.words) && family.some((c) => sameWords(till.words, c.words))) {
+      out.push({ line, product, reason: "annet fargenavn" });
+    }
+  }
+  return out;
 }

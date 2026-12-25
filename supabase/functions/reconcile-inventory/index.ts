@@ -64,6 +64,7 @@ async function reconcileOne(store: StoreRow, dryRun: boolean) {
         .select("qty, products!inner(shopify_inventory_item_id, exclude_from_sync)")
         .eq("store_id", store.id)
         .eq("shopify_activated", true)
+        .order("product_id")
         .range(from, from + 999);
       if (error) throw new Error("inventory select: " + error.message);
       rows.push(...((data ?? []) as unknown as typeof rows));

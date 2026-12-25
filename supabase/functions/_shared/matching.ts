@@ -75,7 +75,7 @@ export function codeKey(s: string): string {
 }
 
 /** Fjerner salgsmerker fra kassanavn: «(Ut)», «(Utgått) 30%», «(Rabatt 20%», «50g». */
-function rensKassanavn(s: string): string {
+export function rensKassanavn(s: string): string {
   return s.replace(/\d+\s*%/g, " ").replace(/\([^)]*\)?/g, " ").replace(/\s+\d+\s*g\b/gi, " ").replace(/\s+/g, " ").trim()
     .replace(/[\s–-]+$/, "").trim();
 }

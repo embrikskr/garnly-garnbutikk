@@ -1,6 +1,53 @@
 # Status – garnly-garnbutikk
 
-Oppdatert: 2026-12-24
+Oppdatert: 2026-12-25
+
+## Samme strekkode på to garn i kassa (25.12.2026)
+- Strikkefryd har strekkoden til Merinoull KlompeLOMPE 3064, 3837, 7271 og 9052 også på Tynn Merinoull, Line 9564 på Tynn
+  Line 9564, og Vandre 08 på Vandre 20. KreStoffer har Kid-Silk 07 på 08. Synken la antallene sammen, så nettbutikken viste
+  flere nøster enn butikken har (Merinoull 3064: 33, ekte 17).
+- Rettet i `_shared/double_barcode.ts`, som `sync-store` og `match-suggest` bruker: har flere varer i kassa samme strekkode,
+  teller bare de som heter det samme som fargen. De andre kobles som om de ikke hadde strekkode, aldri tilbake til samme
+  farge. Sier navnene ingenting, eller peker alle på en annen farge, legges de sammen som før. Alias røres ikke.
+- `sync-store` skriver i loggen hvilke varer det gjelder, og `match-suggest` svarer med `wrong_barcode` (lista med `names`).
+- Den ekte rettelsen er at butikken retter strekkoden i kassa. Halvor har lista (oppgave fc3c3462).
+- Prøvd: de ekte varene i alle tre kassene (Garnkilden ingen, Strikkefryd 8, KreStoffer 1), og `double_barcode_test.ts`.
+- `sync-store` er ute 25.12 kl. 14:12 norsk tid. Etterpå endret bare de ventede fargene seg: åtte hos Strikkefryd, Kid-Silk 07
+  hos KreStoffer (60 → 30) og ingen hos Garnkilden. Tallene i Shopify er de samme som i basen.
+
+## Synken leste bare 1000 koblinger (25.12.2026)
+- KreStoffer har 1463 alias (`product_aliases`). `sync-store` leste dem uten sider, og PostgREST gir høyst 1000 rader per
+  kall. Fargene som bare har alias, og som falt utenfor, ble aldri koblet: 39 farger sto som utsolgt fra 09.12.2026, enda
+  butikken har dem (Footprints, Glitter, Daisy, Crealino, Cotton 8/4 m.fl.). Samme natt koblet `match-suggest`, som leser i
+  sider, 2342 varer hos KreStoffer, mot 2303 i synken. Hos Garnkilden og Strikkefryd er tallene like.
+- Rettet: `_shared/pages.ts` (`allRows`, `loadAliases`) brukes i `sync-store`, `match-suggest` og `partner-preview`. Kan
+  aliasene ikke leses, stopper synken og lageret står urørt; før ble fargene satt til 0.
+- Alle oppslag side for side har nå fast rekkefølge, også kassekatalogen (Duell, Mystore) og `reconcile-inventory`. Uten den
+  kom noen rader to ganger og andre ikke: derfor viste KreStoffer 411–427 «endrede» varer som ikke var endret, og alle ble
+  skrevet til Shopify på nytt.
+- Prøvd: den ekte `sync-store` mot lokal Postgres med 5470 farger og 1463 alias, tre synker etter hverandre (2300 av 2300
+  koblet, ingenting endret i den andre og tredje), og med en feil på aliasene.
+- Ute 25.12.2026 fra kl. 13:47 norsk tid: `sync-store`, `match-suggest`, `reconcile-inventory` og `partner-preview`. KreStoffer
+  har 2341 koblet, og de 39 fargene er på lager i Shopify.
+
+## Svarfristen på helligdager og når butikken har stengt (25.12.2026) – UTE, bryteren er av
+- Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.
+- Bryter per butikk, `stores.holiday_deadlines` (060), av for alle. Av betyr nøyaktig samme frist og ruting som før. Slås på
+  når Halvor har sagt ja på oppgaven; bryteren og «Stengt fra» og «Stengt til» ligger på admin.garnly.no › Ordrer.
+- På: fristen står stille på søndager, helligdager i landet butikken ligger i (`helligdag`, samme liste som regnearkene),
+  julaften, nyttårsaften og dagene butikken selv har stengt. 5. juni regnes som stengt i Danmark; lista gjelder også
+  regnearkene. Merknaden («Flyttet fordi det er jul.») ligger i `offers.deadline_note` og vises på kortet i panelet og i admin.
+- Går fristen ut, og ingen andre har garnet, får samme butikk én ny frist fra neste åpne dag (`offers.extended_at`). Går den
+  ut én gang til, stopper ordren under «Trenger handling» med «to ganger».
+- En stengt butikk får ikke tilbudet når åpne butikker har garnet, alene eller sammen. Har bare den stengte garnet, får den
+  tilbudet med frist når den åpner. Er det mer enn sju dager til, går ordren rett til «Trenger handling».
+- Prøvd mot lokal Postgres med alle migrasjonene, de ekte funksjonene og egen klokke: 23.12 kl. 22, 31.12 kl. 18, vanlig
+  tirsdag, ny frist, andre utløp, nei etter utløp, solgt garn, delt ordre, `hold_yarn` på, stengt butikk og begge viewene.
+  Ikke prøvd med en testordre i Shopify.
+- Ute 25.12.2026 kl. 16:12–16:28 norsk tid: 060 er KJØRT, og `order-intake` (v29), `offer-respond` (v41), `timeout-sweeper`
+  (v34) og `admin-actions` (v9) er lagt ut og lest tilbake likt bygget. Bryteren er av for alle tre butikkene, og ordrene som
+  lå ute, er uendret. `timeout-sweeper` svarer som før hvert minutt.
+- Venter på Halvor (0e783851): ja til å slå på, og om julaften og nyttårsaften, 5. juni og sjudagersgrensen er riktige.
 
 ## Butikken kobler til selv (24.12.2026, markedsplass trinn 1, del 4)
 - Garnly lager en lenke på admin.garnly.no › Garnbutikk › «Nye butikker» (14 dager, basen har bare en hash). Butikken åpner
@@ -15,7 +62,7 @@ Oppdatert: 2026-12-24
 - WooCommerce og regneark kobles bare på strekkode av seg selv. Resten blir forslag i «Koble garn».
 - Prøvd: den ekte funksjonen mot lokal Postgres med alle migrasjonene og en ETTERLIGNET WooCommerce (feil nøkkel, avbrutt,
   brukt svar, omdirigering til intern adresse), og siden på mobil og nettbrett. Ikke prøvd mot en ekte WooCommerce-butikk.
-- Må kjøres og legges ut: 058, så `koble-til`, `sync-store` og `match-suggest`.
+- 058 er KJØRT, og `koble-til`, `sync-store` og `match-suggest` er ute 25.12.2026 (ja fra Embrik).
 - Shopify for mange butikker: ikke bygget. Krever offentlig app med godkjenning, og kravet om Shopifys egen kasse (5.7.14)
   passer ikke med Garnlys kasse. Må avklares med Shopify; innsending venter på Halvors ja.
 
@@ -54,7 +101,16 @@ Oppdatert: 2026-12-24
   (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
   garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
-- Del 4 (butikken kobler selv) er ikke begynt.
+- Bedre forslag (ute 25.12): KlompeLOMPE bare når kassa også sier det (Halvor 25.12). En farge butikken alt har, foreslås bare
+  når både koden og fargenavnet er likt («Finull PT2 4306 Lys Lilla» og «Vams PT3 25 Gul» hos Strikkefryd; PT2 og PT3 er Raumas
+  nummer på garnet). Koden leses også når den bare står i fargenavnet hos oss («SFN41 Grå melert», hver fjerde farge), og
+  «403 Grå» leses ikke lenger som 403 gram. Strikkefryd har nå ti forslag med 218 nøster (sju i Tumi, Lun Merino 18, Finull 4306
+  og Vams 25), Garnkilden fem og KreStoffer rundt 90. Et menneske må fortsatt si ja.
+- Navnekontroll av garn som alt er koblet (`checkNames`): sier kassa et annet garn eller en annen farge enn Garnly, står
+  strekkoden trolig på feil farge hos oss. Prøvd på alle 2 329 fargene Garnkilden har koblet på strekkode: seks avvik, alle ekte
+  (Tynn Line 9312 og 9523, Mitu 4941, Tumi 1900, 2230 og 7255). Bevisst feilkoblede farger fanges i 3 760 av 3 761 tilfeller.
+  Strikkefryd: Finull 4105 og 4186 har byttet strekkode i kassa, og åtte garn har strekkoden til et annet (se øverst). Kall
+  `match-suggest` med `names` og `dry_run` for å kontrollere på nytt.
 
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
