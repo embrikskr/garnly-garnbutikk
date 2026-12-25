@@ -16,6 +16,7 @@ import { adminClient, json, requireInternalSecret } from "../_shared/db.ts";
 import { getAdapter } from "../_shared/adapters/index.ts";
 import { kunStrekkode, matchLines } from "../_shared/matching.ts";
 import { checkNames, suggestLines } from "../_shared/match_suggest.ts";
+import { allRows, loadAliases } from "../_shared/pages.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
 
 Deno.serve(async (req) => {
@@ -52,16 +53,10 @@ Deno.serve(async (req) => {
   return json({ results: await work });
 });
 
-/** Alle Garnlys garnfarger, også de som ikke er åpnet for salg. 1000 rader per kall. */
-async function alleProdukter(): Promise<ProductRow[]> {
-  const db = adminClient();
-  const out: ProductRow[] = [];
-  for (let from = 0;; from += 1000) {
-    const { data, error } = await db.from("products").select("*").eq("exclude_from_sync", false).order("id").range(from, from + 999);
-    if (error) throw new Error("products: " + error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) return out;
-  }
+/** Alle Garnlys garnfarger, også de som ikke er åpnet for salg. */
+function alleProdukter(): Promise<ProductRow[]> {
+  return allRows<ProductRow>("products", (from, to) =>
+    adminClient().from("products").select("*").eq("exclude_from_sync", false).order("id").range(from, to));
 }
 
 async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean, listNames: boolean) {
@@ -69,14 +64,7 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean, l
   const { data: sec } = await db.from("store_secrets").select("secrets").eq("store_id", store.id).maybeSingle();
   const lines = await getAdapter(store.pos_system).fetchStock(store, (sec?.secrets ?? {}) as Record<string, string>);
 
-  const aliases = new Map<string, string>();
-  for (let from = 0;; from += 1000) {
-    const { data, error } = await db.from("product_aliases").select("external_id, product_id").eq("store_id", store.id)
-      .order("external_id").range(from, from + 999);
-    if (error) throw new Error("product_aliases: " + error.message);
-    for (const a of data ?? []) aliases.set(a.external_id, a.product_id);
-    if (!data || data.length < 1000) break;
-  }
+  const aliases = await loadAliases(db, store.id);
   const active = all.filter((p) => p.active);
   const { matched, unmatched } = matchLines(lines, active, aliases, kunStrekkode(store.pos_system));
 

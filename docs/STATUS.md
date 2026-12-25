@@ -2,6 +2,20 @@
 
 Oppdatert: 2026-12-25
 
+## Synken leste bare 1000 koblinger (25.12.2026)
+- KreStoffer har 1463 alias (`product_aliases`). `sync-store` leste dem uten sider, og PostgREST gir høyst 1000 rader per
+  kall. Fargene som bare har alias, og som falt utenfor, ble aldri koblet: 39 farger sto som utsolgt fra 09.12.2026, enda
+  butikken har dem (Footprints, Glitter, Daisy, Crealino, Cotton 8/4 m.fl.). Samme natt koblet `match-suggest`, som leser i
+  sider, 2342 varer hos KreStoffer, mot 2303 i synken. Hos Garnkilden og Strikkefryd er tallene like.
+- Rettet: `_shared/pages.ts` (`allRows`, `loadAliases`) brukes i `sync-store`, `match-suggest` og `partner-preview`. Kan
+  aliasene ikke leses, stopper synken og lageret står urørt; før ble fargene satt til 0.
+- Alle oppslag side for side har nå fast rekkefølge, også kassekatalogen (Duell, Mystore) og `reconcile-inventory`. Uten den
+  kom noen rader to ganger og andre ikke: derfor viste KreStoffer 411–427 «endrede» varer som ikke var endret, og alle ble
+  skrevet til Shopify på nytt.
+- Prøvd: den ekte `sync-store` mot lokal Postgres med 5470 farger og 1463 alias, tre synker etter hverandre (2300 av 2300
+  koblet, ingenting endret i den andre og tredje), og med en feil på aliasene.
+- Må legges ut: `sync-store` (og `match-suggest`, `partner-preview`, `reconcile-inventory`). Se etterpå at KreStoffer har 2342.
+
 ## Svarfristen på helligdager og når butikken har stengt (25.12.2026)
 - Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.
 - Bryter per butikk, `stores.holiday_deadlines` (060), av for alle. Av betyr nøyaktig samme frist og ruting som før. Slås på

@@ -195,6 +195,7 @@ async function loadCatalog(source: string): Promise<{ map: Map<string, CatalogEn
       .from("pos_catalog")
       .select("pos_id, sku, ean, name, supplier, deleted, updated_at")
       .eq("source", source)
+      .order("pos_id") // uten fast rekkefølge kan en vare falle mellom to sider og bli satt til 0
       .range(from, from + 999);
     if (error) throw new AdapterError(`Kunne ikke lese Duell-katalog: ${error.message}`);
     for (const r of data ?? []) {

@@ -20,6 +20,7 @@
 import { adminClient, json, requireInternalSecret } from "../_shared/db.ts";
 import { hentNivaer, lagerRegel, tilLagerlinjer } from "../_shared/adapters/shopify.ts";
 import { matchLines } from "../_shared/matching.ts";
+import { allRows, loadAliases } from "../_shared/pages.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
 import { byggPartnerordre, finnPartnerordre, finnPartnervariant } from "../_shared/partner_order.ts";
 import { normalizeEan } from "../_shared/adapters/types.ts";
@@ -61,15 +62,9 @@ Deno.serve(async (req) => {
     const { lokasjon, noder } = await hentNivaer(store as StoreRow);
     const linjer = tilLagerlinjer(noder, lagerRegel(store.pos_config));
 
-    const products: ProductRow[] = [];
-    for (let from = 0;; from += 1000) {
-      const { data, error } = await db.from("products").select("*").eq("active", true).eq("exclude_from_sync", false).range(from, from + 999);
-      if (error) throw new Error("products: " + error.message);
-      products.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    const { data: aliasRows } = await db.from("product_aliases").select("external_id, product_id").eq("store_id", store.id);
-    const aliases = new Map<string, string>((aliasRows ?? []).map((a: { external_id: string; product_id: string }) => [a.external_id, a.product_id]));
+    const products = await allRows<ProductRow>("products", (from, to) =>
+      db.from("products").select("*").eq("active", true).eq("exclude_from_sync", false).order("id").range(from, to));
+    const aliases = await loadAliases(db, store.id);
     const { matched, unmatched } = matchLines(linjer, products, aliases);
 
     const ledig = (n: (typeof noder)[number]) => n.quantities.find((q) => q.name === "available")?.quantity ?? 0;

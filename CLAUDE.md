@@ -71,6 +71,7 @@ supabase/functions/
   _shared/shopify.ts      GraphQL-klient (inventory, fulfillment orders, webhooks)
   _shared/routing.ts      REN logikk: planGroups (splitt), deadlineWithinBusinessHours
   _shared/matching.ts     REN logikk: matchLines (EAN → alias → SKU → navn → garnnavn + fargekode)
+  _shared/pages.ts        leser alle radene side for side (allRows), og butikkens alias (loadAliases)
   _shared/schedule.ts     REN logikk: når en butikk er due (nattintervall + grace)
   _shared/inventory.ts    REN logikk: salgbart antall (buffer + ventende kassauttrekk)
   _shared/fulfillment.ts  REN logikk: kobler Shopify-sendinger til grupper
@@ -133,6 +134,7 @@ shopify-partner-app/      Garnly-appen for utenlandske partnerbutikker med egen 
 - **Ren logikk skal være testbar uten I/O.** Rutingsregler i `routing.ts`, matching i `matching.ts`. Ikke legg forretningslogikk i `index.ts`-filene.
 - **Kjør `deno task check` og `deno task test` før hver commit.** CI kjører det samme.
 - **Ny adapter** = én ny fil i `_shared/adapters/`, registrert i `index.ts`. Ingenting annet skal endres.
+- **PostgREST gir høyst 1000 rader per kall, uten å si fra.** Kan en tabell passere 1000 rader, leses den med `allRows` (`_shared/pages.ts`) og `.order()` på nøkkelen. Uten fast rekkefølge kan en rad komme to ganger og en annen ikke i det hele tatt.
 - **Hemmeligheter** ligger i `store_secrets`-tabellen (per butikk) eller i Edge Function secrets. Aldri i kode, aldri i `pos_config`.
 - **Shopify-mutasjoner**: valider nye operasjoner mot skjemaet (Shopify MCP `validate_graphql_codeblocks` eller Shopify GraphiQL) før bruk.
 - **Destruktive operasjoner mot Shopify** (arkivere produkter, slette locations, nullstille lager for alle) krever eksplisitt bekreftelse fra Embrik i samme melding.

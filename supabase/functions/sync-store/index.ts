@@ -13,6 +13,7 @@ import { getAdapter } from "../_shared/adapters/index.ts";
 import { activateInventoryAtLocation, enableTracking, setOnHandQuantities, setStockByStoreMetafields } from "../_shared/shopify.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
 import { kunStrekkode, matchLines } from "../_shared/matching.ts";
+import { allRows, loadAliases } from "../_shared/pages.ts";
 import { sellableQty } from "../_shared/inventory.ts";
 import { dueCutoff, isDue, scheduleFromEnv } from "../_shared/schedule.ts";
 import { lagerNokkel } from "../_shared/routing.ts";
@@ -82,32 +83,21 @@ async function syncOne(store: StoreRow, dryRun: boolean) {
     const adapter = getAdapter(store.pos_system);
     const lines = await adapter.fetchStock(store, (sec?.secrets ?? {}) as Record<string, string>);
 
-    // PostgREST returnerer maks 1000 rader per kall – pagineres eksplisitt.
+    // Alt leses side for side i fast rekkefølge (pages.ts): PostgREST gir høyst 1000 rader per kall.
     // exclude_from_sync: bare garn skal synkes (003) – kits o.l. holdes helt utenfor.
-    const products: ProductRow[] = [];
-    for (let from = 0;; from += 1000) {
-      const { data, error } = await db.from("products").select("*").eq("active", true).eq("exclude_from_sync", false).range(from, from + 999);
-      if (error) throw new Error("products select: " + error.message);
-      products.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    // Alias: kassesystemets egen id → Garnly-produkt, for varer uten brukbar EAN (007).
-    const { data: aliasRows } = await db.from("product_aliases").select("external_id, product_id").eq("store_id", store.id);
-    const aliases = new Map<string, string>((aliasRows ?? []).map((a: { external_id: string; product_id: string }) => [a.external_id, a.product_id]));
+    const products = await allRows<ProductRow>("products select", (from, to) =>
+      db.from("products").select("*").eq("active", true).eq("exclude_from_sync", false).order("id").range(from, to));
+    // Kan aliasene ikke leses, stopper synken: uten dem ville fargene de dekker blitt satt til 0.
+    const aliases = await loadAliases(db, store.id);
     const { matched, unmatched } = matchLines(lines, products, aliases, kunStrekkode(store.pos_system));
 
     // Slå sammen duplikater (samme produkt kan komme flere ganger, f.eks. flere avdelinger)
     const qtyByProduct = new Map<string, number>();
     for (const { product, line } of matched) qtyByProduct.set(product.id, (qtyByProduct.get(product.id) ?? 0) + line.qty);
 
-    // Forrige tilstand for diff (paginert, samme 1000-radersgrense)
-    const prev: Array<{ product_id: string; qty: number; shopify_activated: boolean }> = [];
-    for (let from = 0;; from += 1000) {
-      const { data, error } = await db.from("inventory").select("product_id, qty, shopify_activated").eq("store_id", store.id).range(from, from + 999);
-      if (error) throw new Error("inventory select: " + error.message);
-      prev.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
+    // Forrige tilstand for diff. En rad som mangler her, ser ut som en endring og skrives til Shopify på nytt.
+    const prev = await allRows<{ product_id: string; qty: number; shopify_activated: boolean }>("inventory select", (from, to) =>
+      db.from("inventory").select("product_id, qty, shopify_activated").eq("store_id", store.id).order("product_id").range(from, to));
     const prevMap = new Map(prev.map((r) => [r.product_id, r.qty]));
     const activatedSet = new Set(prev.filter((r) => r.shopify_activated).map((r) => r.product_id));
 
@@ -115,14 +105,9 @@ async function syncOne(store: StoreRow, dryRun: boolean) {
     // Endringer her slår gjennom i diffen under, fordi de inngår i qty: bekrefter butikken
     // et uttrekk, går tallet opp igjen og varen skrives til Shopify uten at kassa endret seg.
     const pendingByProduct = new Map<string, number>();
-    for (let from = 0;; from += 1000) {
-      const { data, error } = await db.from("v_pos_pending_deduction").select("product_id, qty").eq("store_id", store.id).range(from, from + 999);
-      if (error) throw new Error("v_pos_pending_deduction select: " + error.message);
-      for (const r of (data ?? []) as Array<{ product_id: string; qty: number }>) {
-        pendingByProduct.set(r.product_id, (pendingByProduct.get(r.product_id) ?? 0) + Number(r.qty));
-      }
-      if (!data || data.length < 1000) break;
-    }
+    const pending = await allRows<{ product_id: string; qty: number }>("v_pos_pending_deduction select", (from, to) =>
+      db.from("v_pos_pending_deduction").select("product_id, qty").eq("store_id", store.id).order("product_id").range(from, to));
+    for (const r of pending) pendingByProduct.set(r.product_id, (pendingByProduct.get(r.product_id) ?? 0) + Number(r.qty));
     const ventende = [...pendingByProduct.values()].reduce((a, b) => a + b, 0);
     if (ventende) console.log(`[sync] ${store.name}: trekker fra ${ventende} enheter som venter på uttrekk i kassa`);
 
