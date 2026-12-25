@@ -88,6 +88,7 @@ supabase/functions/
   _shared/match_suggest.ts REN logikk: forslag, «garn vi ikke har» eller «ikke garn» for ukoblede varer; navnekontroll av det som alt er koblet
   _shared/double_barcode.ts REN logikk: samme strekkode på to garn i kassa – bare det som heter det samme som fargen, teller
   _shared/lines.ts        REN logikk: varelinja butikken plukker fra (variant, EAN, SKU, garnpakkeinnhold)
+  _shared/sent_from.ts    REN logikk: hvilken butikk hver pakke kommer fra, til e-posten med sporing
   _shared/strikk_dette.ts REN logikk: har butikken garnet til plaggene i appen
   _shared/yarn_sales.ts   REN logikk: hva som selger i Garnly, og hva butikken bør ha mer av
   _shared/settlement.ts   REN logikk: hvor mye refundert varebeløp som trekkes fra hvilken gruppe/butikk
