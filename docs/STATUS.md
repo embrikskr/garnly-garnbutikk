@@ -2,16 +2,20 @@
 
 Oppdatert: 2026-12-25
 
-## Butikknavnet i e-posten med sporing (25.12.2026) – BYGGET, IKKE UTE
-- Oppgave 80d3aa27 fra Halvor, bokstav E. Fraktvilkårene lover at kunden får vite hvilken butikk som sender, men navnet sto
-  ikke i noen e-post til norske kunder. Shopify har ingen variabel for det i e-postmalene.
+## Butikknavnet i e-posten med sporing (25.12.2026) – KODEN ER UTE, linjen i e-postmalen gjenstår
+- Oppgave 80d3aa27 fra Halvor, bokstav E (ja 25.12). Fraktvilkårene lover at kunden får vite hvilken butikk som sender, men
+  navnet sto ikke i noen e-post til norske kunder. Shopify har ingen variabel for det i e-postmalene.
 - `ship-order` skriver «sporingsnummer=butikk|…» på ordre-metafeltet `garnly.sendt_fra` rett før `fulfillmentCreate`
   (`_shared/sent_from.ts`, `merkButikk` i `ship.ts`). E-posten finner sin egen pakke på sporingsnummeret, så en delt ordre
   viser riktig butikk i hver e-post. Feiler skrivingen, sendes pakken som før, og e-posten er uten linjen.
 - Danske og EU-kunder får e-posten fra KreStoffer og er ikke med.
 - Prøvd: fem tilfeller mot en etterlignet Shopify, og alle ni e-postmalene i LiquidJS. Ikke prøvd i Shopifys egen e-post.
-- Etter ja fra Halvor eller Victoria: legg ut `ship-order`, lim linjen i `docs/epost/fraktbekreftelse_sendt_fra.liquid` inn i
-  «Fraktbekreftelse» for hånd, registrer de åtte oversettelsene på nytt, og send en testordre.
+- Ute 25.12.2026 kl. 17:30 norsk tid: `ship-order` v11, lest tilbake likt bygget, og den svarer. `write_orders` er på hos
+  appen «Garnly ruting». Med samme utlegging fikk `ship-order` det de andre funksjonene alt hadde: en sending merker aldri en
+  annen butikks del av ordren (`fulfillment.ts`).
+- Gjenstår: et menneske limer linjen i `docs/epost/fraktbekreftelse_sendt_fra.liquid` inn i «Fraktbekreftelse» (API-et kan
+  ikke endre den norske malen), så registreres de åtte oversettelsene på nytt, og så en testordre med to pakker fra to
+  butikker, ikke en ekte kunde. Til linjen er limt inn, er e-posten nøyaktig som før.
 
 ## Samme strekkode på to garn i kassa (25.12.2026)
 - Strikkefryd har strekkoden til Merinoull KlompeLOMPE 3064, 3837, 7271 og 9052 også på Tynn Merinoull, Line 9564 på Tynn
