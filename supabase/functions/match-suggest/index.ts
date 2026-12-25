@@ -76,11 +76,11 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean) {
     if (!data || data.length < 1000) break;
   }
   const active = all.filter((p) => p.active);
-  const { unmatched } = matchLines(lines, active, aliases, kunStrekkode(store.pos_system));
+  const { matched, unmatched } = matchLines(lines, active, aliases, kunStrekkode(store.pos_system));
 
   // Uten kassesystemets id er det ingenting å lage et alias av. Samme id to ganger: første linje gjelder.
   const byId = new Map(unmatched.filter((l) => l.external_id).map((l) => [l.external_id!, l] as const).reverse());
-  const items = suggestLines([...byId.values()], active);
+  const items = suggestLines([...byId.values()], active, new Set(matched.map((m) => m.product.id)));
   const drafts = suggestLines(items.filter((i) => !i.suggestion && i.kind !== "ikke_garn").map((i) => i.line), all.filter((p) => !p.active));
   const draftOf = new Map(drafts.filter((d) => d.suggestion).map((d) => [d.line.external_id!, d]));
 

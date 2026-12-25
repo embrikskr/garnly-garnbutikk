@@ -34,6 +34,25 @@ Deno.test("samme garn og kode med en annen strekkode er et svakt forslag", () =>
   assertEquals([r.kind, r.suggestion?.product.id, r.suggestion?.via, r.suggestion?.score], ["forslag", merinoull.id, "annen strekkode", 0.5]);
 });
 
+Deno.test("KlompeLOMPE foreslås bare når kassa også sier KlompeLOMPE", () => {
+  const klompe = farge("Sandnes Garn", "Tynn Merinoull", "4344", "KlompeLOMPE Mørk Pudderrosa", "7039560740166");
+  const vanlig = farge("Sandnes Garn", "Tynn Merinoull", "2321", "marsipan", "7039560720670");
+  const svar = (l: StockLine) => suggestLines([l], [klompe, vanlig])[0];
+  const r = svar(linje("Tynn Merinoull - 4344", "7039560720816"));
+  assertEquals([r.kind, r.suggestion, r.group], ["farge_mangler", null, "Sandnes Garn Tynn Merinoull"]);
+  assertEquals(svar(linje("Tynn Merinoull - 4344")).suggestion, null);
+  assertEquals(svar(linje("Tynn Merinoull 2321 KlompeLompe Marsipan")).suggestion, null);
+  assertEquals(svar(linje("Tynn Merinoull 4344 KlompeLompe Mørk pudderrosa")).suggestion?.product.id, klompe.id);
+  assertEquals(svar(linje("Tynn Merinoull - 4344", "7039560740166")).suggestion?.via, "strekkode");
+});
+
+Deno.test("en farge butikken alt har koblet, foreslås ikke for en vare med en annen strekkode", () => {
+  const f = farge("Rauma Garn", "3-tråds Strikkegarn", "128", "Vinrød", "7045840001926");
+  const l = linje("3-tråds Strikkegarn - 128", "7045840001933");
+  assertEquals(suggestLines([l], [f])[0].suggestion?.via, "annen strekkode");
+  assertEquals(suggestLines([l], [f], new Set([f.id]))[0].kind, "farge_mangler");
+});
+
 Deno.test("fargenavnet holder når Garnly ikke har kode", () => {
   assertEquals(ett(linje("Drops Daisy garn Mørkebrun")).suggestion?.via, "garn+fargenavn");
   assertEquals(ett(linje("Drops Daisy garn Mørk brun melert")).suggestion, null);

@@ -79,7 +79,8 @@ export function notYarnGroup(name: string): string | null {
 
 interface Yarn { words: string[]; brand: string[]; brandKey: string; label: string; colors: Product[] }
 
-export function suggestLines(lines: StockLine[], products: Product[]): SuggestedItem[] {
+/** `linked`: fargene butikken alt har koblet (product.id). */
+export function suggestLines(lines: StockLine[], products: Product[], linked: Set<string> = new Set()): SuggestedItem[] {
   const byGtin = new Map<string, Set<Product>>();
   const yarns = new Map<string, Yarn>();
   const brands = [...new Set(products.map((p) => p.brand ? foldKey(p.brand) : "").filter(Boolean))];
@@ -111,7 +112,7 @@ export function suggestLines(lines: StockLine[], products: Product[]): Suggested
     const brand = brandHint(line.brand, brands);
     const known = name ? findYarns(name, byWord, brand) : [];
     if (known.length) {
-      const suggestion = findColor(line, name, known);
+      const suggestion = findColor(line, name, known, linked);
       if (suggestion) return { line, kind: "forslag", suggestion, group: labelOf(suggestion.product) };
       // Uten kode eller fargenavn etter garnet er det ofte noe annet («Finull modeller»).
       if (known.length === 1 || brand) return { line, kind: "farge_mangler", suggestion: null, group: known[0].label };
@@ -149,7 +150,10 @@ function findYarns(name: string, byWord: Map<string, Yarn[]>, brand: string | nu
   return out.filter((y) => y.words.length === longest);
 }
 
-function findColor(line: StockLine, name: string, yarns: Yarn[]): Suggestion | null {
+/** Sandnes bruker samme kode på to ulike farger: Merinoull 2650 finnes som vanlig farge og som KlompeLOMPE. */
+const UTGAVE = /klompelompe/i;
+
+function findColor(line: StockLine, name: string, yarns: Yarn[], linked: Set<string>): Suggestion | null {
   const text = words(name), grams = gramsOf(name), gtin = normGtin(line.ean);
   const cands: Suggestion[] = [];
   for (const y of yarns) {
@@ -160,6 +164,7 @@ function findColor(line: StockLine, name: string, yarns: Yarn[]): Suggestion | n
     const code = codeAt >= 0 && rest.slice(0, codeAt).every((x) => x === "utgående") ? codeKey(rest[codeAt]) : null;
     for (const p of y.colors) {
       if (grams && p.grams && grams !== p.grams) continue; // 25 g og 50 g er ulike varer
+      if (UTGAVE.test(name) !== UTGAVE.test(p.name)) continue;
       const color = words(p.color_name ?? "");
       const sameColor = color.length > 0 && color.length === rest.filter((x) => !/^\d+$/.test(x)).length &&
         color.every((x) => rest.includes(x));
@@ -168,7 +173,8 @@ function findColor(line: StockLine, name: string, yarns: Yarn[]): Suggestion | n
       const own = normGtin(p.ean);
       if (gtin && own && gtin !== own) {
         // En farge kan ha fått ny strekkode, men koden kan også være brukt om igjen på en annen farge.
-        if (sameCode) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
+        // Har butikken alt fargen koblet, er dette trolig en annen farge med feil navn i kassa.
+        if (sameCode && !linked.has(p.id)) cands.push({ product: p, via: "annen strekkode", score: sameColor ? 0.8 : 0.5 });
       } else if (sameCode) cands.push({ product: p, via: "garn+kode", score: sameColor ? 0.95 : 0.85 });
       else cands.push({ product: p, via: "garn+fargenavn", score: 0.8 });
     }
