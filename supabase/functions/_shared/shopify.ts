@@ -392,6 +392,16 @@ export async function createFulfillment(
   };
 }
 
+/** Skriver ett metafelt på en ordre. E-postmalene i Shopify leser det som `metafields.<namespace>.<key>`. */
+export async function setOrderMetafield(orderId: string, field: { namespace: string; key: string; type: string }, value: string) {
+  const M = `mutation SetOrderMeta($metafields: [MetafieldsSetInput!]!) {
+    metafieldsSet(metafields: $metafields) { metafields { id } userErrors { field message } } }`;
+  const res = await gql(M, {
+    metafields: [{ ownerId: orderId, namespace: field.namespace, key: field.key, type: field.type, value }],
+  });
+  assertNoUserErrors(res, "metafieldsSet");
+}
+
 /**
  * Tilstanden til én fulfillment order, med hvor mye som gjenstår per linje.
  *

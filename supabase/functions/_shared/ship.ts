@@ -29,7 +29,8 @@
  * Testordrer overføres aldri: sendingen opprettes i Cargonizer, men ingenting går til PostNord.
  */
 import { adminClient, audit, userClient } from "./db.ts";
-import { createFulfillment, getFulfillmentOrder } from "./shopify.ts";
+import { createFulfillment, getFulfillmentOrder, setOrderMetafield } from "./shopify.ts";
+import { SENDT_FRA, sendtFraVerdi } from "./sent_from.ts";
 import { type CargonizerConsignment, type ServicePartnerRad, skrivUtEtikett } from "./shipping/cargonizer.ts";
 import { sporingsnummer } from "./shipping/consignment.ts";
 import { reconcileFulfilledAt } from "./fulfillment_sync.ts";
@@ -191,6 +192,9 @@ async function fulfill(k: Kontekst, nummer: string | null, url: string | null) {
     return;
   }
 
+  // Før fulfillment: Shopify lager e-posten med sporing i det øyeblikket den opprettes.
+  if (nummer) await merkButikk(k, nummer);
+
   const f = await createFulfillment(foId, nummer ? { number: nummer, url: url ?? undefined, company: TRANSPORTOR } : undefined);
   const nå = f.createdAt ?? new Date().toISOString();
   await adminClient().from("routing_groups").update({
@@ -203,4 +207,35 @@ async function fulfill(k: Kontekst, nummer: string | null, url: string | null) {
   await audit("routing_group", k.group.id, "fulfilled", {
     at: nå, order: k.ordre.shopify_order_name, tracking: nummer, carrier: TRANSPORTOR, av: "panel",
   });
+}
+
+/**
+ * Skriver sporingsnummeret og butikken på ordren i Shopify, så e-posten med sporing kan si hvilken
+ * butikk pakken kommer fra. Alle pakkene i ordren er med hver gang: er ordren delt, skal en e-post
+ * som sendes på nytt, fortsatt vise riktig butikk.
+ *
+ * Feiler det, mangler bare den ene linjen i e-posten. Det skal aldri stoppe en pakke.
+ */
+async function merkButikk(k: Kontekst, nummer: string) {
+  try {
+    const { data, error } = await adminClient()
+      .from("routing_orders")
+      .select("shopify_order_id, routing_groups(id, tracking_number, stores:assigned_store_id(name))")
+      .eq("id", k.group.routing_order_id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const ordre = data as unknown as {
+      shopify_order_id: string | null;
+      routing_groups: Array<{ id: string; tracking_number: string | null; stores: { name: string | null } | null }> | null;
+    } | null;
+    if (!ordre?.shopify_order_id) return;
+    const andre = (ordre.routing_groups ?? []).filter((g) => g.id !== k.group.id);
+    const verdi = sendtFraVerdi([
+      ...andre.map((g) => ({ sporing: g.tracking_number, butikk: g.stores?.name })),
+      { sporing: nummer, butikk: k.butikk.name },
+    ]);
+    if (verdi) await setOrderMetafield(ordre.shopify_order_id, SENDT_FRA, verdi);
+  } catch (e) {
+    console.error("[ship] butikknavnet kom ikke med til e-posten", k.group.id, e instanceof Error ? e.message : e);
+  }
 }

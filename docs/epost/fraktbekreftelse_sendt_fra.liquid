@@ -1,0 +1,14 @@
+{% comment %}
+  Hvilken butikk pakken kommer fra, i e-posten med sporing (Shopify › Innstillinger › Varslinger ›
+  Kundevarslinger › Fraktbekreftelse › Rediger kode). Limes inn på en ny linje rett under
+  <p>{{ email_body }}</p>, uten denne kommentaren.
+
+  `ship.ts` skriver alle pakkene i ordren på metafeltet garnly.sendt_fra rett før fulfillment, som
+  «sporingsnummer=butikk|sporingsnummer=butikk» (_shared/sent_from.ts). E-posten finner sin egen
+  pakke på sporingsnummeret. Er metafeltet tomt, er e-posten nøyaktig som før.
+
+  API-et kan ikke endre den norske malen. De åtte andre språkene er oversettelser av hele malen
+  (translationsRegister på EmailTemplate, nøkkel body_html) og må registreres på nytt når den norske er
+  endret. KreStoffers kunder får e-posten fra KreStoffer, ikke denne.
+{% endcomment %}
+{% capture garnly_tekst %}{{ metafields.garnly.sendt_fra }}{% endcapture %}{% assign garnly_pakker = garnly_tekst | split: '|' %}{% for garnly_pakke in garnly_pakker %}{% assign garnly_del = garnly_pakke | split: '=' %}{% if garnly_del[0] == fulfillment.tracking_numbers.first %}<p>Pakken kommer fra {{ garnly_del[1] | escape }}, en av garnbutikkene våre.</p>{% endif %}{% endfor %}
