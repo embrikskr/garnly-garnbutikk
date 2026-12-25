@@ -4,6 +4,8 @@
  *   { "store_id": "<uuid>" }              – én butikk (cron hver natt, ett kall per butikk)
  *   {}                                    – alle aktive etter hverandre; går ut på tid med dagens tre butikker
  *   { "store_id": "...", "dry_run": true, "wait": true }  – regn ut, lagre ingenting
+ *   { "store_id": "...", "dry_run": true, "wait": true, "names": true }  – ta med listen over koblet garn der
+ *                                           navnet i kassa sier noe annet (checkNames). Uten den logges bare antallet
  *
  * Leser lageret fra kassa på samme måte som sync-store, men skriver bare til match_items: aldri lager,
  * aldri Shopify, aldri product_aliases. Et ja gis på admin.garnly.no (accept_matches).
@@ -13,7 +15,7 @@
 import { adminClient, json, requireInternalSecret } from "../_shared/db.ts";
 import { getAdapter } from "../_shared/adapters/index.ts";
 import { kunStrekkode, matchLines } from "../_shared/matching.ts";
-import { suggestLines } from "../_shared/match_suggest.ts";
+import { checkNames, suggestLines } from "../_shared/match_suggest.ts";
 import type { ProductRow, StoreRow } from "../_shared/types.ts";
 
 Deno.serve(async (req) => {
@@ -31,7 +33,7 @@ Deno.serve(async (req) => {
     const results: Record<string, unknown>[] = [];
     for (const store of (stores ?? []) as StoreRow[]) {
       try {
-        results.push(await suggestFor(store, products, !!body.dry_run));
+        results.push(await suggestFor(store, products, !!body.dry_run, !!body.names));
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         console.error(`[match-suggest ${store.name}]`, msg);
@@ -62,7 +64,7 @@ async function alleProdukter(): Promise<ProductRow[]> {
   }
 }
 
-async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean) {
+async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean, listNames: boolean) {
   const db = adminClient();
   const { data: sec } = await db.from("store_secrets").select("secrets").eq("store_id", store.id).maybeSingle();
   const lines = await getAdapter(store.pos_system).fetchStock(store, (sec?.secrets ?? {}) as Record<string, string>);
@@ -107,5 +109,10 @@ async function suggestFor(store: StoreRow, all: ProductRow[], dryRun: boolean) {
       if (error) throw new Error("save_match_items: " + error.message);
     }
   }
-  return { store: store.name, lines: lines.length, unmatched: unmatched.length, drafts: draftOf.size, ...per, dry_run: dryRun };
+  const names = checkNames(matched, active);
+  return {
+    store: store.name, lines: lines.length, matched: matched.length, unmatched: unmatched.length, drafts: draftOf.size, ...per, dry_run: dryRun,
+    name_mismatch: names.length,
+    ...(listNames && { names: names.map((n) => ({ id: n.line.external_id, till: n.line.name, ean: n.line.ean, qty: n.line.qty, garnly: n.product.name, reason: n.reason })) }),
+  };
 }

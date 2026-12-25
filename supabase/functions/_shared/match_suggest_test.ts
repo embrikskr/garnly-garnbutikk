@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { normGtin, notYarnGroup, suggestLines } from "./match_suggest.ts";
+import { checkNames, normGtin, notYarnGroup, suggestLines } from "./match_suggest.ts";
 import type { ProductRow, StockLine } from "./types.ts";
 
 let n = 0;
@@ -75,4 +75,51 @@ Deno.test("det som ikke er garn, samles", () => {
   assertEquals(notYarnGroup("Digital bomuldsjersey med pige smølfer"), "Stoff");
   assertEquals(notYarnGroup("Merinoull 1012 Natur"), null);
   assertEquals(ett(linje("Gavekort 700 kr.")).kind, "ikke_garn");
+});
+
+Deno.test("koden teller også når den bare står i fargenavnet hos Garnly", () => {
+  const tumi = farge("Rauma Garn", "Tumi", null, "SFN41 Grå melert", "7045840076818");
+  const vams = farge("Rauma Garn", "Vams", null, "63 Kamel");
+  const air = farge("Drops", "Air", null, "31 Sort");
+  const alle = [tumi, vams, air, farge("Rauma Garn", "Tumi", null, "SFN43 Mørk grå melert"), farge("Drops", "Air", null, "33 Rosa sand")];
+  const svar = (l: StockLine) => suggestLines([l], alle)[0].suggestion;
+  assertEquals([svar(linje("Tumi 41 Grå melert"))?.product.id, svar(linje("Tumi 41 Grå melert"))?.via], [tumi.id, "garn+kode"]);
+  assertEquals(svar(linje("Vams - 63"))?.product.id, vams.id);
+  assertEquals([svar(linje("Drops Air garn Sort", "7071723017456"))?.product.id, svar(linje("Drops Air garn Sort"))?.via], [air.id, "garn+fargenavn"]);
+  // Har garnet både 57 og B57, er «57» den som heter 57.
+  const b57 = farge("Rauma Garn", "Babygarn", null, "B57 Blå"), f57 = farge("Rauma Garn", "Babygarn", "57", "Rød");
+  assertEquals(suggestLines([linje("Babygarn - 57")], [b57])[0].suggestion?.product.id, b57.id);
+  assertEquals(suggestLines([linje("Babygarn - 57")], [b57, f57])[0].suggestion?.product.id, f57.id);
+});
+
+Deno.test("«403 Grå» er en fargekode, ikke 403 gram, og «(Ut)» foran garnet teller ikke", () => {
+  const graa = farge("Rauma Garn", "Finull", "403", "Grå melert");
+  assertEquals(suggestLines([linje("Finull 403 Grå melert")], [graa])[0].suggestion?.via, "garn+kode");
+  assertEquals(suggestLines([linje("(ut)  Finull - 403")], [graa])[0].suggestion?.product.id, graa.id);
+  assertEquals(suggestLines([linje("Finull 100 g 403")], [graa])[0].suggestion, null); // en annen størrelse
+});
+
+Deno.test("navnekontrollen finner koblet garn der kassa sier noe annet", () => {
+  const tynnLine = farge("Sandnes Garn", "Tynn Line", "9312", "Bright Lime", "7039560670814");
+  const mitu = farge("Rauma Garn", "Mitu", "4941", "Lys blå", "7045840019518");
+  const sky = farge("Isager", "Alpaca 3", null, "Sky"), thyme = farge("Isager", "Alpaca 3", null, "Thyme"), f59 = farge("Isager", "Alpaca 3", null, "59");
+  const sunday = farge("Sandnes Garn", "SUNDAY PetiteKnit", "9581", "Grønn"), baby = farge("Viking of Norway", "Baby Merino", null, "261");
+  const b57 = farge("Rauma Garn", "Babygarn", null, "B57 Blå"), petunia = farge("Filcolana", "Petunia", "261", "Rød");
+  const alle = [tynnLine, mitu, sky, thyme, f59, sunday, baby, b57, petunia, farge("Sandnes Garn", "Line", "9312", "Bright Lime"), ...produkter];
+  const svar = (name: string, product: ProductRow, mer: Partial<StockLine> = {}) =>
+    checkNames([{ line: { ...linje(name), ...mer }, product }], alle).map((x) => x.reason)[0] ?? null;
+
+  assertEquals(svar("Line - 9312 (Utgått) 40%", tynnLine), "annet garn");
+  assertEquals(svar("BabyMerino - 261", petunia), "annet garn");
+  assertEquals(svar("Mitu - 7244 Lys blå (utgått) 30%", mitu), "annen fargekode");
+  assertEquals(svar("Alpaca 3 - 59", sky), "annen fargekode");
+  assertEquals(svar("Alpaca 3 - Thyme", sky), "annet fargenavn");
+  // Samme farge, skrevet på en annen måte.
+  assertEquals(svar("Tynn Line - (Ut) 9312", tynnLine), null);
+  assertEquals(svar("Sunday - 9581-PK", sunday), null);
+  assertEquals(svar("BabyMerino - 261", baby), null);
+  assertEquals(svar("Babygarn - 57", b57), null);
+  assertEquals(svar("Alpaca 3 - Skye", sky), null); // en skrivefeil, ikke en annen farge
+  assertEquals(svar("Tynn Line 9312 Bright Lime", tynnLine, { yarn: "Tynn Line", color: "9312 Bright Lime", brand: "Farger Sandnes" }), null);
+  assertEquals(checkNames([{ line: { ...linje(""), name: null }, product: sky }], alle), []);
 });

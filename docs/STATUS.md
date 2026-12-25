@@ -70,8 +70,14 @@ Oppdatert: 2026-12-25
   (KreStoffer 63, Garnkilden 9, Strikkefryd 2), alle lest over uten feil. 935 er farger Garnly mangler i garn vi har, 1 085
   garn vi ikke har, 2 928 må sorteres for hånd og 14 140 er ikke garn. Det som mangler er altså sortiment, ikke kobling.
 - Venter på Halvor: skal treff uten strekkode i `sync-store` (SKU, navn, fargekode) slutte å koble av seg selv (valg A).
-- Del 4 (butikken kobler selv) er ikke begynt.
-
+- Bedre forslag (25.12, IKKE lagt ut): KlompeLOMPE bare når kassa også sier det, og aldri en farge butikken alt har (Halvor
+  25.12). Koden leses også når den bare står i fargenavnet hos oss («SFN41 Grå melert», hver fjerde farge), og «403 Grå» leses
+  ikke lenger som 403 gram. Prøvd på de 5 020 varene i basen som ikke er pinner, stoff og lignende: 39 nye forslag, blant dem
+  åtte farger med 196 nøster hos Strikkefryd (sju i Tumi og Lun Merino 18). Et menneske må fortsatt si ja.
+- Navnekontroll av garn som alt er koblet (`checkNames`): sier kassa et annet garn eller en annen farge enn Garnly, står
+  strekkoden trolig på feil farge hos oss. Prøvd på alle 2 329 fargene Garnkilden har koblet på strekkode: seks avvik, alle ekte
+  (Tynn Line 9312 og 9523, Mitu 4941, Tumi 1900, 2230 og 7255). Bevisst feilkoblede farger fanges i 3 760 av 3 761 tilfeller.
+  Strikkefryd og KreStoffer kan først kontrolleres når `match-suggest` er lagt ut: kall den med `names` og `dry_run`.
 ## Angreknapp for kunder i EU – UTE 24.12.2026
 - Oppgave b56724ef fra Halvor. Kunden angrer på `/pages/angre` uten innlogging: skjema, bekreftelse, kvittering på e-post
   med dato og klokkeslett. Ni språk (`_shared/withdrawal_texts.ts`). Publisert etter ja fra Embrik; rådgiver har ikke sett teksten.

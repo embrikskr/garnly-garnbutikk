@@ -84,7 +84,7 @@ supabase/functions/
   _shared/shipping/consignment.ts  REN logikk: consignment-XML, vekt, sporingsnummer, mobilnummer
   _shared/koble_til.ts    REN logikk: adressen, godkjenningslenken og svaret fra WooCommerce
   _shared/regneark.ts     REN logikk: leser CSV og .xlsx, og sier hvilke linjer som ikke kan leses
-  _shared/match_suggest.ts REN logikk: forslag, «garn vi ikke har» eller «ikke garn» for ukoblede varer
+  _shared/match_suggest.ts REN logikk: forslag, «garn vi ikke har» eller «ikke garn» for ukoblede varer; navnekontroll av det som alt er koblet
   _shared/lines.ts        REN logikk: varelinja butikken plukker fra (variant, EAN, SKU, garnpakkeinnhold)
   _shared/strikk_dette.ts REN logikk: har butikken garnet til plaggene i appen
   _shared/yarn_sales.ts   REN logikk: hva som selger i Garnly, og hva butikken bør ha mer av
