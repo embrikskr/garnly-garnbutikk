@@ -30,7 +30,7 @@ Oppdatert: 2026-12-25
 - Ute 25.12.2026 fra kl. 13:47 norsk tid: `sync-store`, `match-suggest`, `reconcile-inventory` og `partner-preview`. KreStoffer
   har 2341 koblet, og de 39 fargene er på lager i Shopify.
 
-## Svarfristen på helligdager og når butikken har stengt (25.12.2026)
+## Svarfristen på helligdager og når butikken har stengt (25.12.2026) – UTE, bryteren er av
 - Oppgave 0e783851 fra Halvor. #1110 kom inn 23.12 kl. 22.11 og fikk frist julaften kl. 15, da butikken hadde stengt.
 - Bryter per butikk, `stores.holiday_deadlines` (060), av for alle. Av betyr nøyaktig samme frist og ruting som før. Slås på
   når Halvor har sagt ja på oppgaven; bryteren og «Stengt fra» og «Stengt til» ligger på admin.garnly.no › Ordrer.
@@ -44,7 +44,10 @@ Oppdatert: 2026-12-25
 - Prøvd mot lokal Postgres med alle migrasjonene, de ekte funksjonene og egen klokke: 23.12 kl. 22, 31.12 kl. 18, vanlig
   tirsdag, ny frist, andre utløp, nei etter utløp, solgt garn, delt ordre, `hold_yarn` på, stengt butikk og begge viewene.
   Ikke prøvd med en testordre i Shopify.
-- Må kjøres og legges ut i denne rekkefølgen: 060, så `order-intake`, `offer-respond`, `timeout-sweeper` og `admin-actions`.
+- Ute 25.12.2026 kl. 16:12–16:28 norsk tid: 060 er KJØRT, og `order-intake` (v29), `offer-respond` (v41), `timeout-sweeper`
+  (v34) og `admin-actions` (v9) er lagt ut og lest tilbake likt bygget. Bryteren er av for alle tre butikkene, og ordrene som
+  lå ute, er uendret. `timeout-sweeper` svarer som før hvert minutt.
+- Venter på Halvor (0e783851): ja til å slå på, og om julaften og nyttårsaften, 5. juni og sjudagersgrensen er riktige.
 
 ## Butikken kobler til selv (24.12.2026, markedsplass trinn 1, del 4)
 - Garnly lager en lenke på admin.garnly.no › Garnbutikk › «Nye butikker» (14 dager, basen har bare en hash). Butikken åpner
@@ -59,7 +62,7 @@ Oppdatert: 2026-12-25
 - WooCommerce og regneark kobles bare på strekkode av seg selv. Resten blir forslag i «Koble garn».
 - Prøvd: den ekte funksjonen mot lokal Postgres med alle migrasjonene og en ETTERLIGNET WooCommerce (feil nøkkel, avbrutt,
   brukt svar, omdirigering til intern adresse), og siden på mobil og nettbrett. Ikke prøvd mot en ekte WooCommerce-butikk.
-- Må kjøres og legges ut: 058, så `koble-til`, `sync-store` og `match-suggest`.
+- 058 er KJØRT, og `koble-til`, `sync-store` og `match-suggest` er ute 25.12.2026 (ja fra Embrik).
 - Shopify for mange butikker: ikke bygget. Krever offentlig app med godkjenning, og kravet om Shopifys egen kasse (5.7.14)
   passer ikke med Garnlys kasse. Må avklares med Shopify; innsending venter på Halvors ja.
 
